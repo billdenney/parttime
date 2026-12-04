@@ -1,3 +1,25 @@
+# parttime 0.1.2.9000
+
+The `dev` branch of `billdenney/parttime`: `dgkf/parttime` main at 0.1.2 with
+the pull requests open there merged in, so that packages can depend on the
+fixes before they are released.  Each line is one pull request to
+`dgkf/parttime`.
+
+* Bring the tooling up to date (pull request 59).
+* Print an unknown datetime component as `?` rather than as zero (pull request 60).
+* Do not count an assumed UTC offset as a recorded value (pull request 61).
+* Subtract the UTC offset when converting to GMT (pull request 62).
+* Cast Date and POSIXt to a partial time (pull request 65).
+* Remove unreachable internal code (pull request 66).
+* Convert a negative UTC offset to a date-time (pull request 67).
+* Write a UTC offset with one sign and its own hour and minute (pull request 68).
+* Do not parse a value that names no real date-time (pull request 69).
+* Count a day before the first from the month before (pull request 70).
+* Compare partial times as the times they can denote (pull request 71).
+* Answer NA when a comparison has a missing value (pull request 72).
+* Keep a recorded UTC offset when imputation leaves a value partial (pull request 73).
+* Impute the latest time as a whole second (pull request 74).
+
 # parttime 0.1.2
 
 * Minor updates to documentation to handle new `R CMD check` `NOTE`s. 

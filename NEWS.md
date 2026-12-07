@@ -54,6 +54,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `TRUE` for the values that lie wholly within the timespan.  Both arguments
   are recycled, and a type with no reading as a partial time is an error that
   names it.
+* A subset of a comparison, such as `(x < y)[1:2]`, is still a comparison, so
+  `possibly()` and `definitely()` apply to it where they stopped with "no
+  applicable method".
 
 # parttime 0.1.2
 

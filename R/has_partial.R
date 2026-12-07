@@ -16,12 +16,18 @@ partial_time_components <- function(x) {
 #'
 #' @details
 #' A component given in `...` is read in one of two ways. A bare name that is
-#' the name of a component, such as `month`, is that component, whatever a
-#' variable of that name holds. Anything else is evaluated and must give a
-#' character vector of component names, so a literal `"month"`, a variable
-#' holding it and a call such as `c("year", "month")` all work. To pass the
-#' value of a variable that is itself named like a component, use
-#' `components`, which is always evaluated.
+#' the name of a component, such as `month`, is that component. Anything else
+#' is evaluated and must give a character vector of component names, so a
+#' literal `"month"`, a variable holding it and a call such as
+#' `c("year", "month")` all work.
+#'
+#' A bare component name is ambiguous, and an error, when a variable of that
+#' name holds a character value that names another component: with
+#' `month <- "day"`, `has_partial(x, month)` could mean either. Write
+#' `"month"` in quotes for the component, or pass the variable through
+#' `components`, which is always evaluated. A name that is unbound, bound to
+#' something that is not character (such as the lubridate function `month()`)
+#' or bound to its own name is the component.
 #'
 #' @param x a partial_time object to test for incompleteness
 #' @param ... the components to test: bare component names, or expressions
@@ -49,13 +55,29 @@ has_partial <- function(x, ..., components = NULL) {
   if (length(exprs)) {
     given <- vector("list", length(exprs))
     for (i in seq_along(exprs)) {
-      bare <- is.symbol(exprs[[i]]) && as.character(exprs[[i]]) %in% available
       # `...elt()` evaluates the argument where it was written, which the
       # expression alone would not do for a call passed on by another function
-      value <- if (bare) {
-        as.character(exprs[[i]])
-      } else {
-        tryCatch(...elt(i), error = identity)
+      value <- tryCatch(...elt(i), error = identity)
+
+      if (is.symbol(exprs[[i]]) && as.character(exprs[[i]]) %in% available) {
+        name <- as.character(exprs[[i]])
+        # an unbound name gives an error here and a function is not character
+        names_another <- is.character(value) &&
+          length(setdiff(intersect(value, available), name)) > 0
+        if (names_another) {
+          stop(sprintf(
+            paste0(
+              "`%s` in `...` is ambiguous: it is the name of a component, and ",
+              "a variable of that name holds %s. Write \"%s\" in quotes for ",
+              "the component, or pass the variable as `components = %s`."
+            ),
+            name,
+            paste0("\"", value, "\"", collapse = ", "),
+            name,
+            name
+          ))
+        }
+        value <- name
       }
 
       if (!is.character(value)) {

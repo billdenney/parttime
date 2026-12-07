@@ -90,8 +90,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `has_partial()` takes a component held in a variable, as in
   `comp <- "month"; has_partial(x, comp)`, which stopped because the name of
   the variable was read in place of its value.  A bare component name such as
-  `has_partial(x, month)` is still that component, whatever a variable of that
-  name holds; `components =` is always evaluated.
+  `has_partial(x, month)` is still that component, and `components =` is
+  always evaluated.  The bare name is an error when it is ambiguous, which is
+  when a variable of that name holds the name of another component, as in
+  `month <- "day"` or a function argument or loop variable called `month`:
+  write `"month"` for the component or `components = month` for the variable.
 
 # parttime 0.1.2
 

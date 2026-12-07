@@ -189,6 +189,62 @@ eq_parttimes <- function(generic, e1, e2) {
 
 
 
+comparison_generics <- c("==", "!=", "<", "<=", ">", ">=")
+
+
+
+#' Read a comparison operand as a partial_time
+#'
+#' @param x a value on either side of a comparison
+#'
+#' @return `x` as a `partial_time`, or `NULL` when its type has no reading as
+#'   one. A bare `NA` is the missing value of any type.
+#' @noRd
+comparable_parttime <- function(x) {
+  castable <- is.partial_time(x) ||
+    inherits(x, c("Date", "POSIXt")) ||
+    is.character(x) ||
+    (is.logical(x) && !is.object(x) && all(is.na(x)))
+
+  if (castable) as.parttime(x) else NULL
+}
+
+
+
+#' Stop for an operation that the classes of its operands do not define
+#'
+#' @param generic the name of the operation
+#' @param e1,e2 the operands
+#' @noRd
+stop_undefined_op <- function(generic, e1, e2) {
+  stop(
+    sprintf(
+      "'%s' is not defined for \"%s\" and \"%s\" objects",
+      generic, class(e1)[1], class(e2)[1]
+    ),
+    call. = FALSE
+  )
+}
+
+
+
+#' Use the partial_time operators when the other side has operators of its own
+#'
+#' With a `Date` or a `POSIXct` on the other side, R finds two different
+#' methods for one operator and uses neither, unless a class claims the pair
+#' through [base::chooseOpsMethod()]. `Ops.partial_time()` reads the other side
+#' or stops with an error that names its class.
+#'
+#' @inheritParams base::chooseOpsMethod
+#' @return `TRUE`
+#' @noRd
+#' @export
+chooseOpsMethod.partial_time <- function(x, y, mx, my, cl, reverse) {
+  TRUE
+}
+
+
+
 #' Handler for Ops generics for partial_time objects
 #'
 #' @param e1 objects
@@ -210,6 +266,12 @@ eq_parttimes <- function(generic, e1, e2) {
 #' other case it is `NA`; that includes two values at different or unknown
 #' offsets whose times interleave without ever coinciding. `!=` is the negation
 #' of `==`.
+#'
+#' A `Date`, a `POSIXct` or `POSIXlt`, or a character vector on either side of
+#' a comparison is read with [as.parttime()] first. A `Date` therefore compares
+#' as a day whose time of day is unknown, at the assumed UTC offset, and a
+#' date-time as the one time it is, at its own UTC offset. A bare `NA` is a
+#' missing value. A value of any other type is an error.
 #'
 #' The two sides are recycled to a common length by the rules of
 #' [vctrs::vec_recycle_common()]: a side of length one is repeated, and any
@@ -236,6 +298,14 @@ eq_parttimes <- function(generic, e1, e2) {
 #' @seealso possibly definitely
 #' @export
 Ops.partial_time <- function(e1, e2) {
+  if (.Generic %in% comparison_generics) {
+    x1 <- comparable_parttime(e1)
+    x2 <- comparable_parttime(e2)
+    if (is.null(x1) || is.null(x2)) stop_undefined_op(.Generic, e1, e2)
+    e1 <- x1
+    e2 <- x2
+  }
+
   operands <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
   e1 <- operands$e1
   e2 <- operands$e2

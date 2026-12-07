@@ -37,6 +37,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   element where it stopped with "non-conformable arrays".  Lengths that do not
   recycle are an error that gives the two lengths.  The ordering of two
   timespans recycles the same way.
+* A partial time compares with a `Date`, a `POSIXct` or `POSIXlt` and a
+  character vector on either side, which is read with `as.parttime()` first: a
+  `Date` as a day with no time of day, a date-time as the one time it is at its
+  own UTC offset.  A bare `NA` compares as a missing value.  Any other type
+  stops with one error that names it, where every such comparison stopped with
+  "'list' object cannot be coerced to type 'double'" or a similar message.
+  This uses `chooseOpsMethod()`, so the package now needs R 4.3.0.
 
 # parttime 0.1.2
 

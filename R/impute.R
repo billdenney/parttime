@@ -102,10 +102,11 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 
 
 
-#' @param res the highest resolution datetime field used for imputation. Either
-#'   a character value represented the highest resolution field or \code{NULL}
-#'   to impute all fields. For the \code{impute_date} family of functions,
-#'   defaults to \code{"day"}, or \code{NULL} otherwise.
+#' @param res the last field to impute: one of `"year"`, `"month"`, `"day"`,
+#'   `"hour"`, `"min"`, `"sec"` and `"tzhour"`, or `NULL` to impute every
+#'   field, which `"tzhour"` does too.  Anything else is an error.  For the
+#'   `impute_date` family of functions, defaults to `"day"`, or `NULL`
+#'   otherwise.
 #'
 #' @rdname impute_time
 #' @export
@@ -134,7 +135,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   }
 
   if (!is.null(res)) {
-    fields <- seq_len(match(res, datetime_parts, nomatch = length(datetime_parts)))
+    fields <- seq_len(resolution_field(res))
     vctrs::field(impute_pttm, "pttm_mat")[, -fields] <- NA_integer_
   }
 
@@ -167,6 +168,22 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   vctrs::field(x, "pttm_mat")[kept, "tzhour"] <- tzhour[kept]
 
   x
+}
+
+
+
+# The position among `datetime_parts` of the field that a resolution names.
+resolution_field <- function(res) {
+  if (!is.character(res) || length(res) != 1 || !res %in% datetime_parts) {
+    stop(
+      "`res` must be one of ", spoken_list(datetime_parts, quote = TRUE),
+      ", or NULL to impute every field",
+      if (is.character(res) && length(res) == 1) paste0("; it is \"", res, "\""),
+      ".",
+      call. = FALSE
+    )
+  }
+  match(res, datetime_parts)
 }
 
 

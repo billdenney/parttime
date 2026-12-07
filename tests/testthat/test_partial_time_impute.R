@@ -119,3 +119,51 @@ test_that("comparison bounds do not come from the imputed maximum", {
   expect_true(definitely(day < as.parttime("2015-04-14T00:00:00")))
   expect_true(definitely(as.parttime("2015-04-13T10:30") < as.parttime("2015-04-13T10:31:00")))
 })
+
+test_that("every resolution imputes up to its field and no further", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  dt <- c("year", "month", "day", "hour", "min", "sec")
+  latest <- c(2022, 12, 31, 23, 59, 59)
+
+  for (i in seq_along(datetime_parts)) {
+    out <- impute_time_max("2022", res = datetime_parts[i])
+    expect_identical(
+      unname(vctrs::field(out, "pttm_mat")[1, dt]),
+      replace(latest, seq_along(latest) > i, NA),
+      info = datetime_parts[i]
+    )
+  }
+  # the offset is the last field, so stopping there stops nowhere
+  expect_identical(impute_time_max("2022", res = "tzhour"), impute_time_max("2022"))
+  expect_identical(impute_time_max("2022", res = NULL), impute_time_max("2022"))
+})
+
+test_that("an unknown resolution is an error that lists the valid ones", {
+  valid <- paste0(
+    "`res` must be one of \"year\", \"month\", \"day\", \"hour\", \"min\", \"sec\" ",
+    "and \"tzhour\", or NULL to impute every field"
+  )
+  week <- paste0(valid, "; it is \"week\".")
+
+  expect_error(impute_time("2022", "2000-01-02T03:04:05", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time(as.parttime("2022"), day = 5, res = "week"), week, fixed = TRUE)
+  expect_error(impute_date("2022", "2000-01-02", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_min("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_mid("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_max("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_min("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_mid("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_max("2022", res = "week"), week, fixed = TRUE)
+  expect_error(
+    impute_time_min(as.POSIXct("2022-02-15 03:04:05", tz = "UTC"), res = "week"),
+    week, fixed = TRUE
+  )
+
+  not_resolutions <- list(
+    "days", "Day", "d", "minute", "second", "", NA_character_, NA, 3, TRUE,
+    c("day", "hour"), character(0), list("day")
+  )
+  for (res in not_resolutions) {
+    expect_error(impute_time_min("2022", res = res), valid, fixed = TRUE, info = deparse(res))
+  }
+})

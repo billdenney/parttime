@@ -25,12 +25,18 @@ Test whether a partial_time object is incomplete
 }
 \details{
 A component given in \code{...} is read in one of two ways. A bare name that is
-the name of a component, such as \code{month}, is that component, whatever a
-variable of that name holds. Anything else is evaluated and must give a
-character vector of component names, so a literal \code{"month"}, a variable
-holding it and a call such as \code{c("year", "month")} all work. To pass the
-value of a variable that is itself named like a component, use
-\code{components}, which is always evaluated.
+the name of a component, such as \code{month}, is that component. Anything else
+is evaluated and must give a character vector of component names, so a
+literal \code{"month"}, a variable holding it and a call such as
+\code{c("year", "month")} all work.
+
+A bare component name is ambiguous, and an error, when a variable of that
+name holds a character value that names another component: with
+\code{month <- "day"}, \code{has_partial(x, month)} could mean either. Write
+\code{"month"} in quotes for the component, or pass the variable through
+\code{components}, which is always evaluated. A name that is unbound, bound to
+something that is not character (such as the lubridate function \code{month()})
+or bound to its own name is the component.
 }
 \examples{
 has_partial(as.parttime(c("2015", "2015-04-13T10:30:15")))

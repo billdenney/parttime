@@ -117,3 +117,10 @@ test_that("an accessor has no method for a timespan", {
   expect_error(year(span), "no applicable method")
   expect_error(tz(span), "no applicable method")
 })
+
+test_that("the method generators build a getter and a setter for one field", {
+  # the methods are built from these when the package loads
+  x <- accessor_example()
+  expect_identical(unname(gen_get_field_fn("month")(x)), 3)
+  expect_identical(unname(gen_get_field_fn("month")(gen_set_field_fn("month")(x, 5))), 5)
+})

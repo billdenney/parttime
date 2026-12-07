@@ -5,7 +5,8 @@ methods::setGeneric("as.interval", lubridate::as.interval)
 #'
 #' @inheritParams lubridate::as.interval
 #'
-#' @return A `partial_timespan` vector
+#' @return A `timespan` vector: for each element, the span of time it can
+#'   denote, as [as.timespan()] gives
 #'
 #' @importFrom methods setMethod signature
 #' @importFrom lubridate as.interval

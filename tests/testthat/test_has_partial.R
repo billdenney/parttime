@@ -106,16 +106,18 @@ test_that("a variable is read where the call was written, through another functi
 test_that("a component that is neither a name nor character is refused", {
   x <- as.parttime("2015-04-13")
 
+  rule <- paste0(
+    " in `...` must be a component of a partial_time ",
+    "(year, month, day, hour, min, sec, tzhour) as a bare name, ",
+    "or give a character vector of them. It gave "
+  )
+
   expect_error(
     has_partial(x, no_such_variable),
-    "`no_such_variable` in `...` must be a component of a partial_time (year, month, day, hour, min, sec, tzhour) as a bare name, or give a character vector of them. It gave an error: object 'no_such_variable' not found.",
+    paste0("`no_such_variable`", rule, "an error: object 'no_such_variable' not found."),
     fixed = TRUE
   )
-  expect_error(
-    has_partial(x, 1),
-    "`1` in `...` must be a component of a partial_time (year, month, day, hour, min, sec, tzhour) as a bare name, or give a character vector of them. It gave a numeric.",
-    fixed = TRUE
-  )
+  expect_error(has_partial(x, 1), paste0("`1`", rule, "a numeric."), fixed = TRUE)
   expect_error(has_partial(x, mean), "It gave a function.", fixed = TRUE)
   expect_error(has_partial(x, NULL), "It gave a NULL.", fixed = TRUE)
 })

@@ -60,7 +60,10 @@ has_partial <- function(x, ..., components = NULL) {
 
       if (!is.character(value)) {
         stop(sprintf(
-          "`%s` in `...` must be a component of a partial_time (%s) as a bare name, or give a character vector of them. It gave %s.",
+          paste0(
+            "`%s` in `...` must be a component of a partial_time (%s) as a ",
+            "bare name, or give a character vector of them. It gave %s."
+          ),
           paste(deparse(exprs[[i]]), collapse = " "),
           paste(available, collapse = ", "),
           if (inherits(value, "error")) {

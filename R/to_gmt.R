@@ -1,5 +1,7 @@
 #' Generic for coercing timestamps to GMT timezone
 #'
+#' Each value is rewritten as the same instant at a UTC offset of zero.
+#'
 #' A value whose UTC offset is unknown cannot be converted: which time it is in
 #' GMT depends on the offset.  It is returned as it is, its offset still
 #' unknown.

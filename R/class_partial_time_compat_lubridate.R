@@ -84,11 +84,15 @@ carry_rows <- function(fmat) {
   time <- reflow_fields(time, days = 0)
 
   ahead <- time[, "day"] - 1
+  if (any(is.infinite(ahead))) {
+    stop("An infinite day, hour, minute or second cannot be carried over.")
+  }
+
   fmat[, c("hour", "min", "sec")] <- time[, c("hour", "min", "sec")]
-  fmat[, "day"] <- ahead * 0 + 1
+  fmat[, "day"] <- ifelse(is.na(ahead), NA, 1)
   fmat <- reflow_fields(fmat)
   while (any(ahead != 0, na.rm = TRUE)) {
-    step <- pmax(pmin(ahead, 27), -27)
+    step <- base::pmax(base::pmin(ahead, 27), -27)
     fmat[, "day"] <- fmat[, "day"] + step
     fmat <- reflow_fields(fmat)
     ahead <- ahead - step

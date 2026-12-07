@@ -308,3 +308,20 @@ test_that("`tz<-` takes minutes, keeps the other fields and refuses a zone name"
   expect_error(tz(x) <- "America/New_York", "offset in minutes")
   expect_error(tz(x) <- "+0530", "offset in minutes")
 })
+
+test_that("carrying over stops for a value that already holds an infinite field", {
+  fmat <- vctrs::field(as.parttime(c("2019-01-31T10:20:30", "2019-06-15T10:20:30")), "pttm_mat")
+  for (field in c("day", "hour", "min", "sec")) {
+    infinite <- fmat
+    infinite[2, field] <- Inf
+    expect_error(carry_over(infinite), "infinite", info = field)
+    infinite[2, field] <- -Inf
+    expect_error(carry_over(infinite), "infinite", info = field)
+  }
+
+  # rows in range, an empty matrix and a missing row come back as they are
+  expect_identical(carry_over(fmat), fmat)
+  expect_identical(carry_over(fmat[0, , drop = FALSE]), fmat[0, , drop = FALSE])
+  missing <- vctrs::field(as.parttime(NA), "pttm_mat")
+  expect_identical(carry_over(missing), missing)
+})

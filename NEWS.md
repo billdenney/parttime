@@ -62,6 +62,14 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
   warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
   the argument was accepted and ignored.
+* An offset with minutes is read after a time that has only an hour:
+  `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
+  `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
+* `parse_cdisc_datetime()` does not parse an offset written after a time that
+  is unknown throughout, such as `"2003-12-15T-Z"`.
+* Seconds written with more digits than a number holds no longer round up to
+  60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond below 60
+  seconds, in both parsers.
 * A comparison recycles a side of length one, so
   `as.parttime(c("2019", "2021")) < as.parttime("2020")` answers for each
   element where it stopped with "non-conformable arrays".  Lengths that do not

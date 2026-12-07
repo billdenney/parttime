@@ -250,3 +250,85 @@ test_that("`warn = FALSE` silences the missing-in-the-middle warning, and only i
   )
   expect_identical(unname(is.na(out)), c(FALSE, TRUE))
 })
+
+test_that("an offset after a time that is unknown throughout is not parsed", {
+  cases <- rbind(
+    data.frame(text = "2003-12-15T-Z", refused = TRUE),
+    data.frame(text = "2003-12-15T-+05:00", refused = TRUE),
+    data.frame(text = "2003-12-15T--05:00", refused = TRUE),
+    data.frame(text = "2003-12-15T-:-Z", refused = TRUE),
+    data.frame(text = "2003-12-15T-:-+05:00", refused = TRUE),
+    data.frame(text = "2003-12-15T-:-:-Z", refused = TRUE),
+    data.frame(text = "2003-12-15T-:-:--05:30", refused = TRUE),
+    data.frame(text = "-----T-Z", refused = TRUE),
+    # one known time component is enough
+    data.frame(text = "2003-12-15T13Z", refused = FALSE),
+    data.frame(text = "2003-12-15T-:14Z", refused = FALSE),
+    data.frame(text = "2003-12-15T-:-:17Z", refused = FALSE),
+    data.frame(text = "2003-12-15T-:-:17-05:30", refused = FALSE),
+    data.frame(text = "-----T13+05:00", refused = FALSE),
+    # an unknown time with no offset is the date alone
+    data.frame(text = "2003-12-15T-", refused = FALSE),
+    data.frame(text = "2003-12-15T-:-", refused = FALSE),
+    data.frame(text = "2003-12-15T-:-:-", refused = FALSE)
+  )
+  # whatever offset is assumed, or none
+  for (assumed in list(0, NA, 300)) {
+    withr::with_options(list(parttime.assume_tz_offset = assumed), {
+      expect_identical(
+        unname(is.na(suppressWarnings(
+          as.parttime(cases$text, format = parse_cdisc_datetime)
+        ))),
+        cases$refused
+      )
+      expect_true(all(is.na(suppressWarnings(
+        parse_cdisc_datetime(cases$text[cases$refused])
+      ))))
+      expect_identical(
+        cdisc_fields(c("2003-12-15T-:14Z", "2003-12-15T-:-:17-05:30", "2003-12-15T-")),
+        rbind(
+          c(2003, 12, 15, NA, 14, NA, 0),
+          c(2003, 12, 15, NA, NA, 17, -5.5),
+          c(2003, 12, 15, NA, NA, NA, assumed / 60)
+        )
+      )
+    })
+  }
+})
+
+test_that("an offset with no time to place is reported once, through `on.na`", {
+  for (x in c("2003-12-15T-Z", "2003-12-15T-+05:00", "2003-12-15T-:-:-Z")) {
+    reported <- capture_warnings(
+      out <- as.parttime(x, format = parse_cdisc_datetime)
+    )
+    expect_identical(length(reported), 1L)
+    expect_match(reported, "could not be parsed")
+    expect_true(is.na(out))
+
+    expect_silent(m <- parse_cdisc_datetime(x))
+    expect_true(all(is.na(m)))
+    expect_silent(as.parttime(x, format = parse_cdisc_datetime, on.na = "suppress"))
+    expect_error(
+      as.parttime(x, format = parse_cdisc_datetime, on.na = "error"),
+      "could not be parsed"
+    )
+  }
+})
+
+test_that("CDISC seconds that round to 60 stay within their minute", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # the text is 60 as a double
+  expect_identical(as.numeric("59.99999999999999999"), 60)
+  expect_silent(x <- as.parttime(
+    c(
+      "2015-04-13T10:30:59.99999999999999999",
+      "2015-04-13T10:30:59.99999999999999999Z",
+      "2015-04-13T10:30:59.9999999999", "2015-04-13T10:30:32.99999999999999999"
+    ),
+    format = parse_cdisc_datetime
+  ))
+  expect_identical(
+    unname(as.matrix(x)),
+    cbind(2015, 4, 13, 10, 30, c(60 - 1e-9, 60 - 1e-9, 59.9999999999, 33), 0)
+  )
+})

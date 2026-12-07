@@ -48,6 +48,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   with an error that names the operator and the classes of both operands:
   `x - y`, `x + 1`, `-x`, `diff(x)`, and `==` or any arithmetic on timespans.
   These warned "not defined" and then stopped with an unrelated error.
+* `includes()` reads a character vector, a `Date` and a date-time as a partial
+  time, so `includes(x, "2019-03")` answers where it stopped, and it has
+  methods for a timespan: `includes(timespan("2019-03", "2019-06"), x)` is
+  `TRUE` for the values that lie wholly within the timespan.  Both arguments
+  are recycled, and a type with no reading as a partial time is an error that
+  names it.
 
 # parttime 0.1.2
 

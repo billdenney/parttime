@@ -24,11 +24,15 @@ The option takes one of:
 \item unset (\code{NULL}), \code{0}, \code{"UTC"} or \code{"GMT"}: assume UTC.
 \item a number: a fixed offset in minutes, such as \code{-240} for four hours behind
 UTC.
-\item text of the form \code{"+HHMM"}: a fixed offset, such as \code{"+0530"}.
+\item text of the form \code{"+HHMM"} or \code{"-HHMM"}: a fixed offset, such as
+\code{"+0530"}.  The sign and a leading zero may be left out.
 \item \code{NA}: assume nothing.  The offset stays unknown, so two such values a few
 hours apart cannot be put in order, and the value does not convert to a
 \code{POSIXct}.
 }
+
+The size of the offset is not checked, only that the minutes of the text
+form are below 60.
 
 A time zone name such as \code{"America/New_York"} is an error.  One offset per
 value cannot follow a zone through its clock changes, and a partial value
@@ -39,8 +43,8 @@ version.
 
 \section{\code{parttime.print_verbose}}{
 
-\code{TRUE} or \code{FALSE} (the default): whether a value is printed with every
-field, including the fields that are unknown.
+\code{TRUE} or \code{FALSE} (the default): whether a value is printed with the fields
+that are unknown, shown as \verb{?}, where they are otherwise left out.
 }
 
 \examples{

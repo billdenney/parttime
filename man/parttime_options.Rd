@@ -28,9 +28,9 @@ UTC.
 \code{"+HH:MM"} (\code{"+05:30"}) or \code{"+HH"} (\code{"-04"}).  In the \code{"+HHMM"} form the
 sign and a leading zero may be left out (\code{"530"}); the other two forms
 need the sign and both digits of the hour.
-\item \code{NA}: assume nothing.  The offset stays unknown, so two such values a few
-hours apart cannot be put in order, and the value does not convert to a
-\code{POSIXct}.
+\item \code{NA} (or \code{NaN}): assume nothing.  The offset stays unknown, so two such
+values a few hours apart cannot be put in order, and the value does not
+convert to a \code{POSIXct}.
 }
 
 The size of the offset is not checked, only that the minutes of a text form

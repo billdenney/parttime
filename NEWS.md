@@ -49,6 +49,18 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   the value; an unknown field stays unknown, a sum out of range carries over,
   and a missing period gives a missing value, where it gave the value back
   unchanged.
+* A field out of range is carried over exactly however far it goes, wherever
+  the package does it: assignment into a field (`x[, "day"] <- 70`), the
+  replacement accessors, period arithmetic and `to_gmt()`.  A day was taken no
+  further than the month beside its own, so `x[, "day"] <- 70` on the 2nd of
+  January gave the 8th of March (now the 11th) and `x[, "day"] <- 60` gave the
+  29th of February 2019 (now the 1st of March).  A value too large to carry
+  exactly, beyond `2^52` in size, is an error.
+* Carrying over keeps the known fields of a value that has an unknown field
+  above them, such as `"2003-12--T13:15:17"` or `"2003-12-15T13:-:17"`: the
+  unknown field takes the carry and stays unknown, and each known field keeps
+  its own remainder.  Such a value lost every field below the unknown one, for
+  example its time of day in `to_gmt()`.
 
 # parttime 0.1.2
 

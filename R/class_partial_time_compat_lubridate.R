@@ -175,6 +175,11 @@ methods::setMethod(
 mday.partial_time <- gen_get_field_fn("day")
 
 #' @rdname parttime_access_and_assign
+#' @usage \method{mday}{partial_time}(x) <- value
+#' @export
+`mday<-.partial_time` <- gen_set_field_fn("day")
+
+#' @rdname parttime_access_and_assign
 #' @usage \method{day}{partial_time}(x) <- value
 #' @method day<- partial_time
 #' @export

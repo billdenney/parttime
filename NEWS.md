@@ -32,6 +32,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `mday(x) <- value` works for a `partial_time`, as `day(x) <- value` did; it
+  stopped for want of a method.
 
 # parttime 0.1.2
 

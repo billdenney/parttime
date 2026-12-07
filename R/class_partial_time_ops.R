@@ -284,8 +284,13 @@ chooseOpsMethod.timespan <- chooseOpsMethod.partial_time
 #' A `Date`, a `POSIXct` or `POSIXlt`, or a character vector on either side of
 #' a comparison is read with [as.parttime()] first. A `Date` therefore compares
 #' as a day whose time of day is unknown, at the assumed UTC offset, and a
-#' date-time as the one time it is, at its own UTC offset. A bare `NA` is a
-#' missing value. A value of any other type is an error.
+#' date-time as the one time it is, at its own UTC offset. A value of any other
+#' type is an error.
+#'
+#' A bare `NA`, which is logical, compares as a missing value, so `x == NA` is
+#' `NA` for every element. A missing number is still a number: `x == NA_real_`
+#' and `x == NA_integer_` stop with the error that the operator is not defined
+#' for a `partial_time` and a number, as `x == 1` does.
 #'
 #' The two sides are recycled to a common length by the rules of
 #' [vctrs::vec_recycle_common()]: a side of length one is repeated, and any

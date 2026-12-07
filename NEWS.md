@@ -70,9 +70,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * A partial time compares with a `Date`, a `POSIXct` or `POSIXlt` and a
   character vector on either side, which is read with `as.parttime()` first: a
   `Date` as a day with no time of day, a date-time as the one time it is at its
-  own UTC offset.  A bare `NA` compares as a missing value.  Any other type
-  stops with one error that names it, where every such comparison stopped with
-  "'list' object cannot be coerced to type 'double'" or a similar message.
+  own UTC offset.  A bare `NA`, which is logical, compares as a missing value.
+  Any other type stops with one error that names it, where every such
+  comparison stopped with "'list' object cannot be coerced to type 'double'" or
+  a similar message.  That includes a missing number: `x == NA_real_` and
+  `x == NA_integer_` are "not defined", as `x == 1` is.
   This uses `chooseOpsMethod()`, so the package now needs R 4.3.0.
 * An operator that is not defined for a partial time or a timespan stops once,
   with an error that names the operator and the classes of both operands:

@@ -167,6 +167,29 @@ test_that("a bare NA on either side compares as a missing value", {
   }
 })
 
+test_that("a missing number on either side is a number, not a missing value", {
+  x <- as.parttime(c("2019", "2021"))
+  missing_numbers <- list(numeric = NA_real_, integer = NA_integer_)
+
+  withr::local_options(warn = 2)
+  for (type in names(missing_numbers)) {
+    for (op in other_type_cases()$op) {
+      expect_error(
+        do.call(op, list(x, missing_numbers[[type]])),
+        sprintf("'%s' is not defined for \"partial_time\" and \"%s\" objects", op, type),
+        fixed = TRUE,
+        info = paste("x", op, type)
+      )
+      expect_error(
+        do.call(op, list(missing_numbers[[type]], x)),
+        sprintf("'%s' is not defined for \"%s\" and \"partial_time\" objects", op, type),
+        fixed = TRUE,
+        info = paste(type, op, "x")
+      )
+    }
+  }
+})
+
 test_that("any other type on either side is one error that names it", {
   x <- as.parttime(c("2019", "2021"))
   others <- list(

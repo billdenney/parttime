@@ -25,6 +25,7 @@
 \alias{month<-.partial_time}
 \alias{month<-,partial_time-method}
 \alias{mday.partial_time}
+\alias{mday<-.partial_time}
 \alias{day<-.partial_time}
 \alias{day<-,partial_time-method}
 \alias{hour.partial_time}
@@ -85,6 +86,8 @@ tz(x) <- value
 \S4method{month}{partial_time}(x) <- value
 
 \method{mday}{partial_time}(x)
+
+\method{mday}{partial_time}(x) <- value
 
 \method{day}{partial_time}(x) <- value
 

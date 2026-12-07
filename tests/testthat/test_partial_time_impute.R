@@ -1,5 +1,10 @@
 test_that("impute_time_min populates fields with minimum appropriate data", {
-  expect_equal(impute_time_min(NA), as.parttime(NA))
+  # a missing value stays missing in every field, whatever offset is assumed
+  expect_identical(is.na(impute_time_min(NA)), TRUE)
+  expect_identical(
+    unname(vctrs::field(impute_time_min(NA), "pttm_mat")[1, ]),
+    rep(NA_real_, 7)
+  )
 
   expect_equal(impute_time_min("2022")[, "year"], 2022L)
 
@@ -29,7 +34,11 @@ test_that("impute_time_* operates on vectors of partial_time", {
 })
 
 test_that("impute_time_max populates fields with maximum appropriate data", {
-  expect_equal(impute_time_max(NA), as.parttime(NA))
+  expect_identical(is.na(impute_time_max(NA)), TRUE)
+  expect_identical(
+    unname(vctrs::field(impute_time_max(NA), "pttm_mat")[1, ]),
+    rep(NA_real_, 7)
+  )
 
   expect_equal(impute_time_max("2022")[, "year"], 2022L)
 

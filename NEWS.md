@@ -32,6 +32,86 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `parse_to_parttime_matrix()`, `parse_iso8601_datetime()` and
+  `parse_cdisc_datetime()` give a matrix with no rows for an empty vector,
+  where they stopped with an error.
+* An ISO 8601 week date is converted by the ISO 8601 rule: week 1 is the week
+  that holds 4 January and weekday 1 is Monday, so `"2006-W02-5"` is 2006-01-13
+  (it was read as 2006-01-12) and `"2009-W01-1"` is 2008-12-29, in the year
+  before.  A week that its year does not have is not parsed: week 00, or week
+  53 of a year that has 52.  `as.timespan("2005-W13")` is the seven days from
+  Monday 2005-03-28, where it started on Sunday 2005-03-27.
+* Day 360 of a year is parsed: `"2019-360"` is 2019-12-26, where it was `NA`.
+* An ordinal date or a week date in a year before 0000 is converted:
+  `"-0044-060"` is 29 February of that year, where it kept only the year.
+* A decimal comma is read: `"2011-06-13T08:35:32,123"` has 32.123 seconds,
+  where the seconds were lost with a base R warning.
+* A fraction of an hour is read as one: `"2011-06-13T08.5"` is 08:30:00, where
+  it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
+  an hour or of a minute is resolved to the nanosecond, so `"T08:30.03"` has
+  1.8 seconds and not 1.7999999999999998.
+* A lowercase `z` after a time is read as UTC, as RFC 3339 allows:
+  `"2011-06-13T08:35:32z"` took the assumed offset, or none.
+* `parse_cdisc_datetime()` reads a UTC offset or `Z` after a time, in the form
+  the SDTMIG gives (`"2003-12-15T13:14:17+05:00"`, `"2003-12-15T13:14:17Z"`),
+  where every value with one was `NA`.
+* `parse_cdisc_datetime()` gives its missing-in-the-middle warning for every
+  value with an unknown component before a known one, such as `"2003---15"`
+  and `"2003-12-15T-:15"`, where it warned only when the year was the unknown
+  one (`"--12-15"`, which still warns).
+* `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
+  warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
+  the argument was accepted and ignored.
+* An offset with minutes is read after a time that has only an hour:
+  `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
+  `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
+* `parse_cdisc_datetime()` does not parse an offset written after a time that
+  is unknown throughout, such as `"2003-12-15T-Z"`.
+* Seconds written with more digits than a number holds no longer round up to
+  60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond below 60
+  seconds, in both parsers.
+* A comparison recycles a side of length one, so
+  `as.parttime(c("2019", "2021")) < as.parttime("2020")` answers for each
+  element where it stopped with "non-conformable arrays".  Lengths that do not
+  recycle are an error that gives the two lengths.  The ordering of two
+  timespans recycles the same way.
+* A partial time compares with a `Date`, a `POSIXct` or `POSIXlt` and a
+  character vector on either side, which is read with `as.parttime()` first: a
+  `Date` as a day with no time of day, a date-time as the one time it is at its
+  own UTC offset.  A bare `NA`, which is logical, compares as a missing value.
+  Any other type stops with one error that names it, where every such
+  comparison stopped with "'list' object cannot be coerced to type 'double'" or
+  a similar message.  That includes a missing number: `x == NA_real_` and
+  `x == NA_integer_` are "not defined", as `x == 1` is.
+  This uses `chooseOpsMethod()`, so the package now needs R 4.3.0.
+* An operator that is not defined for a partial time or a timespan stops once,
+  with an error that names the operator and the classes of both operands:
+  `x - y`, `x + 1`, `-x`, `diff(x)`, and `==` or any arithmetic on timespans.
+  These warned "not defined" and then stopped with an unrelated error.
+* `includes()` reads a character vector, a `Date` and a date-time as a partial
+  time, so `includes(x, "2019-03")` answers where it stopped, and it has
+  methods for a timespan: `includes(timespan("2019-03", "2019-06"), x)` is
+  `TRUE` for the values that lie wholly within the timespan.  Both arguments
+  are recycled, and a type with no reading as a partial time is an error that
+  names it.
+* A subset of a comparison, such as `(x < y)[1:2]`, is still a comparison, so
+  `possibly()` and `definitely()` apply to it where they stopped with "no
+  applicable method".
+* Assigning into a comparison, as in `cmp[2] <- TRUE` or `cmp[[2]] <- TRUE`, is
+  an error.  It changed the value underneath and not the answers at each
+  resolution, so printing, `as.logical()`, `possibly()` and `definitely()` went
+  on giving the old answer.  Convert the comparison with `possibly()`,
+  `definitely()` or `as.logical()` first.  `ifelse()` assigns into its test, so
+  it needs the converted comparison too; it returned an object that printed as
+  the comparison.
+* `has_partial()` takes a component held in a variable, as in
+  `comp <- "month"; has_partial(x, comp)`, which stopped because the name of
+  the variable was read in place of its value.  A bare component name such as
+  `has_partial(x, month)` is still that component, and `components =` is
+  always evaluated.  The bare name is an error when it is ambiguous, which is
+  when a variable of that name holds the name of another component, as in
+  `month <- "day"` or a function argument or loop variable called `month`:
+  write `"month"` for the component or `components = month` for the variable.
 * `mday(x) <- value` works for a `partial_time`, as `day(x) <- value` did; it
   stopped for want of a method.
 * The replacement accessors (`year(x) <- value`, `month(x) <- value` and the

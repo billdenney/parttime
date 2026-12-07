@@ -34,6 +34,14 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   handling of time zones is planned.
 * `mday(x) <- value` works for a `partial_time`, as `day(x) <- value` did; it
   stopped for want of a method.
+* The replacement accessors (`year(x) <- value`, `month(x) <- value` and the
+  others) carry a value outside the range of its field into the fields above,
+  as lubridate's do and as `x[, "month"] <- 13` does: `month(x) <- 13` is
+  January of the next year, where it stored month 13.  A carry of any length is
+  right, such as `day(x) <- 70`.  Assigning `NA` makes the field unknown.  A
+  value that is not numeric, not finite, of the wrong length, or fractional for
+  a field other than the second is an error, as is a time zone name given to
+  `tz(x) <- value`, which takes minutes.
 
 # parttime 0.1.2
 

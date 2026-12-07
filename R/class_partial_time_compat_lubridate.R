@@ -132,6 +132,7 @@ year.partial_time <- gen_get_field_fn("year")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{year}{partial_time}(x) <- value
+#' @method year<- partial_time
 #' @export
 `year<-.partial_time` <- gen_set_field_fn("year")
 
@@ -153,6 +154,7 @@ month.partial_time <- gen_get_field_fn("month")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{month}{partial_time}(x) <- value
+#' @method month<- partial_time
 #' @export
 `month<-.partial_time` <- gen_set_field_fn("month")
 
@@ -174,6 +176,7 @@ mday.partial_time <- gen_get_field_fn("day")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{day}{partial_time}(x) <- value
+#' @method day<- partial_time
 #' @export
 `day<-.partial_time` <- gen_set_field_fn("day")
 
@@ -195,6 +198,7 @@ hour.partial_time <- gen_get_field_fn("hour")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{hour}{partial_time}(x) <- value
+#' @method hour<- partial_time
 #' @export
 `hour<-.partial_time` <- gen_set_field_fn("hour")
 
@@ -216,6 +220,7 @@ minute.partial_time <- gen_get_field_fn("min")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{minute}{partial_time}(x) <- value
+#' @method minute<- partial_time
 #' @export
 `minute<-.partial_time` <- gen_set_field_fn("min")
 
@@ -237,6 +242,7 @@ second.partial_time <- gen_get_field_fn("sec")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{second}{partial_time}(x) <- value
+#' @method second<- partial_time
 #' @export
 `second<-.partial_time` <- gen_set_field_fn("sec")
 

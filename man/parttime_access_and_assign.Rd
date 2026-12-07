@@ -121,13 +121,53 @@ tz(x) <- value
 \item{value}{For assignment, a value to assign}
 }
 \value{
-The numeric vector associated with the accessor field.
+The numeric vector associated with the accessor field.  A
+replacement gives \code{x} with the field replaced.
 }
 \description{
-Datetime component access and assignment functions
+Read or replace one field of every element of a \code{partial_time}: the year,
+the month, the day of the month (\code{mday()} and \code{day()} are the same), the
+hour, the minute, the second, or the UTC offset (\code{tz()}).
+}
+\details{
+A value assigned outside the range of its field carries over into the fields
+above it, as it does in lubridate and in \code{x[, "month"] <- 13}: month 13 is
+January of the next year, day 0 is the last day of the month before, and
+hour -1 is 23:00 of the day before.  A day past the end of its month counts
+on into the next, so assigning month 2 to the 31st of January gives the 3rd
+of March (the 2nd in a leap year).
+
+A value within the range of its field changes no other field, and assigning
+\code{NA} makes the field unknown.  An unknown field stays unknown when something
+is carried into it.  Carrying over is limited in a value whose month, day,
+hour or minute is unknown while a field below it is known, such as a known
+day of an unknown month: an out-of-range assignment there makes every field
+below the unknown one unknown as well.
+
+The value assigned must be a whole number for every field but the second,
+and of length one or the length of \code{x}.
+
+\code{tz()} gives the UTC offset in minutes, such as 330 for +05:30, and \code{NA}
+where no offset is known.  This differs from \code{lubridate::tz()}, which gives
+the name of a time zone; a \code{partial_time} records an offset and no zone.
+\code{tz(x) <- value} likewise takes minutes and stops for a time zone name.  It
+replaces the offset and leaves the date and the time of day as they are, so
+the value then denotes another instant.
 }
 \note{
-Care is taken to make these functionas as compatible as possible with similar
+Care is taken to make these functions as compatible as possible with similar
 datetime packages. However, some functions may be masked and cause errors
 using their masking functions.
+}
+\examples{
+x <- as.parttime(c("2019-01-31T10:20:30", "2019-06"))
+month(x)
+tz(x)
+
+month(x) <- 13
+x
+
+day(x) <- NA
+x
+
 }

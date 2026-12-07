@@ -394,33 +394,98 @@ tz.partial_time <- function(x) {
 
 
 
-## Extending lubridate style `+` with Period
+## Extending lubridate style `+` and `-` with Period
 
-#' Addition of a lubridate Period to a parttime partial_time
+# The fields of a lubridate Period as a matrix with the column names of the
+# date and time fields of `pttm_mat`.  lubridate counts a period as missing
+# when any field of it is, so every field of such a row is NA.
+period_fields <- function(per) {
+  out <- cbind(
+    year = lubridate::year(per),
+    month = lubridate::month(per),
+    day = lubridate::day(per),
+    hour = lubridate::hour(per),
+    min = lubridate::minute(per),
+    sec = lubridate::second(per)
+  )
+  if (any(is.infinite(out))) {
+    stop("A period added to a partial_time must be finite.")
+  }
+  out[is.na(per), ] <- NA
+  out
+}
+
+# `x` with each field of the period `per` added to it (`sign = 1`) or taken
+# from it (`sign = -1`), after recycling the two to a common length
+add_period <- function(x, per, sign = 1) {
+  i <- vctrs::vec_recycle_common(
+    partial_time = seq_along(x),
+    period = seq_along(per)
+  )
+  x <- x[i$partial_time]
+  added <- period_fields(per)[i$period, , drop = FALSE]
+
+  fmat <- vctrs::field(x, "pttm_mat")
+  fmat[, colnames(added)] <- fmat[, colnames(added)] + sign * added
+  vctrs::field(x, "pttm_mat") <- carry_over(fmat)
+  x
+}
+
+#' Add a lubridate Period to a partial_time, or subtract one
 #'
-#' @param e1 A partial_time object
-#' @param e2 A lubridate Period object
+#' `x + period`, `period + x` and `x - period` add each field of the period to
+#' the same field of the value, or take it away: the years to the year, the
+#' months to the month, and so on down to the seconds.  The UTC offset is
+#' kept.
 #'
-#' @return A new `partial_time` object offset by `Period` `e2`
+#' @details
+#' A field of the value that is unknown stays unknown, and nothing is carried
+#' out of it: what the period holds for that field is dropped.  Adding a day to
+#' `"2019-06"` gives `"2019-06"`, and so does adding forty days.
+#'
+#' A sum outside the range of its field carries over into the fields above, as
+#' it does for the replacement accessors (see [parttime_access_and_assign]):
+#' the 31st of December plus one day is the 1st of January.  A day past the end
+#' of its month counts on into the next, so the 31st of January plus one month
+#' is the 3rd of March (the 2nd in a leap year); lubridate gives `NA` for that
+#' sum.  The limit described there for a value with an unknown field above a
+#' known one applies here too.
+#'
+#' The value and the period are recycled to a common length: either may have
+#' length one, and otherwise the lengths must be the same.  A missing period
+#' gives a missing value.  `period - x` is not defined and is an error.
+#'
+#' @param e1,e2 A `partial_time` and a lubridate `Period`.  For `+` they may be
+#'   in either order; for `-` the `partial_time` comes first.
+#'
+#' @return A `partial_time` of the common length of `e1` and `e2`.
+#'
+#' @examples
+#' x <- as.parttime(c("2019-12-31T23:30", "2019-06", NA))
+#'
+#' x + lubridate::days(1)
+#' lubridate::minutes(45) + x
+#' x - lubridate::period(month = 1:3)
 #'
 #' @export
 methods::setMethod(
   "+",
   methods::signature("partial_time", "Period"),
-  function(e1, e2) {
-    # prevent lubridate NA <Period> from clobbering all fields
-    if (is.na(e2)) return(e1)
+  function(e1, e2) add_period(e1, e2)
+)
 
-    e2_secs <- trunc(e2)
+#' @rdname plus-partial_time-Period-method
+#' @export
+methods::setMethod(
+  "+",
+  methods::signature("Period", "partial_time"),
+  function(e1, e2) add_period(e2, e1)
+)
 
-    vctrs::field(e1, "pttm_mat")[, "year"]    <- year(e1)   + attr(e2, "year")
-    vctrs::field(e1, "pttm_mat")[, "month"]   <- month(e1)  + attr(e2, "month")
-    vctrs::field(e1, "pttm_mat")[, "day"]     <- day(e1)    + attr(e2, "day")
-    vctrs::field(e1, "pttm_mat")[, "hour"]    <- hour(e1)   + attr(e2, "hour")
-    vctrs::field(e1, "pttm_mat")[, "min"]     <- minute(e1) + attr(e2, "minute")
-    vctrs::field(e1, "pttm_mat")[, "sec"]     <- second(e1) + attr(e2, "second")
-    vctrs::field(e1, "pttm_mat") <- reflow_fields(vctrs::field(e1, "pttm_mat"))
-
-    e1
-  }
+#' @rdname plus-partial_time-Period-method
+#' @export
+methods::setMethod(
+  "-",
+  methods::signature("partial_time", "Period"),
+  function(e1, e2) add_period(e1, e2, sign = -1)
 )

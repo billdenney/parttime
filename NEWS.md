@@ -42,6 +42,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   value that is not numeric, not finite, of the wrong length, or fractional for
   a field other than the second is an error, as is a time zone name given to
   `tz(x) <- value`, which takes minutes.
+* A lubridate period can be added to a `partial_time` and subtracted from one:
+  `x + days(1)`, `days(1) + x` and `x - days(1)`, for one period or a vector of
+  them.  Adding always stopped ("replacement has length zero") and the other
+  two forms had no method.  Each field of the period goes to the same field of
+  the value; an unknown field stays unknown, a sum out of range carries over,
+  and a missing period gives a missing value, where it gave the value back
+  unchanged.
 
 # parttime 0.1.2
 

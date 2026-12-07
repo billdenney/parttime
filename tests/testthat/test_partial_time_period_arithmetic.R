@@ -199,3 +199,63 @@ test_that("an infinite period is refused", {
   expect_error(lubridate::seconds(-Inf) + x, "must be finite")
   expect_error(x - lubridate::hours(Inf), "must be finite")
 })
+
+test_that("a period of any size is added exactly, as lubridate adds it to a POSIXct", {
+  starts <- c("2019-01-31T10:20:30", "2016-02-29T23:59:59", "0000-03-01T00:00:00")
+  x <- as.parttime(starts)
+  at <- lubridate::make_datetime(c(2019, 2016, 0), c(1, 2, 3), c(31, 29, 1), c(10, 23, 0), c(20, 59, 0), c(30, 59, 0))
+  # lubridate adds days, hours and minutes as 32-bit integers, so they stay
+  # below 2^31 here; its seconds are not limited that way
+  periods <- list(
+    lubridate::days(1e6), lubridate::days(1e7), lubridate::days(1e9),
+    lubridate::hours(1e9), lubridate::minutes(2e9), lubridate::seconds(1e12)
+  )
+
+  for (per in periods) {
+    expect_identical(period_test_fields(x + per), posixct_fields(at + per), info = format(per))
+    expect_identical(period_test_fields(per + x), posixct_fields(at + per), info = format(per))
+    expect_identical(period_test_fields(x - per), posixct_fields(at - per), info = format(per))
+    expect_identical(period_test_fields(x + per - per), period_test_fields(x), info = format(per))
+  }
+
+  # past what lubridate adds: a known answer
+  expect_identical(
+    period_test_fields(x[1] + lubridate::minutes(1e11)),
+    cbind(192151, 7, 7, 21, 0, 30)
+  )
+
+  expect_error(x + lubridate::days(1e17), "too large to carry over exactly")
+  expect_error(x - lubridate::hours(2.9e17), "too large to carry over exactly")
+})
+
+test_that("a sum out of range keeps the known fields below an unknown one", {
+  expect_warning(
+    x <- as.parttime(
+      c("2003-12--T10:15:17", "2003-12-15T13:-:17", "-----T07:15", "--12-31T23:15", "2003---15T01:30"),
+      format = parse_cdisc_datetime
+    ),
+    "experimental"
+  )
+
+  # 30 hours past 10:00 of an unknown day is 16:00 of an unknown day
+  expect_identical(
+    period_test_fields(x + lubridate::hours(30)),
+    rbind(
+      c(2003, 12, NA, 16, 15, 17),
+      c(2003, 12, 16, 19, NA, 17),
+      c(NA, NA, NA, 13, 15, NA),
+      c(NA, 1, 2, 5, 15, NA),
+      c(2003, NA, 16, 7, 30, NA)
+    )
+  )
+  expect_identical(
+    period_test_fields(x - lubridate::minutes(90) - lubridate::seconds(20)),
+    rbind(
+      c(2003, 12, NA, 8, 44, 57),
+      c(2003, 12, 15, 13, NA, 57),
+      c(NA, NA, NA, 5, 45, NA),
+      c(NA, 12, 31, 21, 45, NA),
+      c(2003, NA, 15, 0, 0, NA)
+    )
+  )
+})

@@ -28,7 +28,7 @@ get_field <- function(x, field) {
 set_field <- function(x, field, value) {
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, field] <- field_value(value, field, nrow(fmat))
-  vctrs::field(x, "pttm_mat") <- carry_over(fmat)
+  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
   x
 }
 
@@ -46,58 +46,6 @@ field_value <- function(value, field, size) {
     stop("`value` must be a whole number for every field but the seconds.")
   }
   vctrs::vec_recycle(as.numeric(value), size, x_arg = "value")
-}
-
-# Rows with a field outside its range.  The last day of a month is judged as
-# it is when parsing: an unknown month allows 31 days, and February of an
-# unknown year 29.
-needs_carry <- function(fmat) {
-  no_offset <- fmat
-  no_offset[, "tzhour"] <- NA
-  out <- cbind(
-    fmat[, "month"] < 1 | fmat[, "month"] > 12,
-    fmat[, "day"] < 1 | is_impossible_datetime(no_offset),
-    fmat[, "hour"] < 0 | fmat[, "hour"] >= 24,
-    fmat[, "min"] < 0 | fmat[, "min"] >= 60,
-    fmat[, "sec"] < 0 | fmat[, "sec"] >= 60
-  )
-  rowSums(out, na.rm = TRUE) > 0
-}
-
-# Carry every out-of-range field of `fmat` into the fields above it.  Rows
-# that are in range are returned as they are: reflow_fields() makes a known
-# field unknown when the field above it is unknown.
-carry_over <- function(fmat) {
-  rows <- needs_carry(fmat)
-  fmat[rows, ] <- carry_rows(fmat[rows, , drop = FALSE])
-  fmat
-}
-
-# reflow_fields() takes a day into the month beside its own and no further.
-# So the time of day is carried into the day first, and the day is then
-# reached from the first of the month in steps of 27 days, which fit within
-# any month.
-carry_rows <- function(fmat) {
-  # with no month to wrap by, `days = 0` leaves the day as a count
-  time <- fmat
-  time[, c("year", "month")] <- NA
-  time <- reflow_fields(time, days = 0)
-
-  ahead <- time[, "day"] - 1
-  if (any(is.infinite(ahead))) {
-    stop("An infinite day, hour, minute or second cannot be carried over.")
-  }
-
-  fmat[, c("hour", "min", "sec")] <- time[, c("hour", "min", "sec")]
-  fmat[, "day"] <- ifelse(is.na(ahead), NA, 1)
-  fmat <- reflow_fields(fmat)
-  while (any(ahead != 0, na.rm = TRUE)) {
-    step <- base::pmax(base::pmin(ahead, 27), -27)
-    fmat[, "day"] <- fmat[, "day"] + step
-    fmat <- reflow_fields(fmat)
-    ahead <- ahead - step
-  }
-  fmat
 }
 
 gen_get_field_fn <- function(field) {
@@ -432,7 +380,7 @@ add_period <- function(x, per, sign = 1) {
 
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, colnames(added)] <- fmat[, colnames(added)] + sign * added
-  vctrs::field(x, "pttm_mat") <- carry_over(fmat)
+  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
   x
 }
 

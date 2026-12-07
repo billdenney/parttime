@@ -170,25 +170,166 @@ test_that("a replacement accessor carries over as lubridate's does on a POSIXct"
 })
 
 test_that("a replacement accessor agrees with assignment into the field matrix", {
-  # carries of at most one month, which is as far as `[<-` takes a day
   values <- rbind(
-    data.frame(setter = "year<-", field = "year", value = c(0, -1, 2020)),
-    data.frame(setter = "month<-", field = "month", value = c(0, -1, 13, 70)),
-    data.frame(setter = "day<-", field = "day", value = c(0, -1, 13, 32, 40)),
-    data.frame(setter = "hour<-", field = "hour", value = c(0, -1, 24, 70)),
-    data.frame(setter = "minute<-", field = "min", value = c(0, -1, 60, 1000)),
-    data.frame(setter = "second<-", field = "sec", value = c(0, -1, 60, 1000))
+    data.frame(setter = "year<-", field = "year", value = c(0, -1, 2020, 1e9)),
+    data.frame(setter = "month<-", field = "month", value = c(0, -1, 2, 13, 70, 1e9)),
+    data.frame(setter = "day<-", field = "day", value = c(0, -1, 13, 32, 60, 70, 1e7, -1e7)),
+    data.frame(setter = "hour<-", field = "hour", value = c(0, -1, 24, 70, 1e9, -1e9)),
+    data.frame(setter = "minute<-", field = "min", value = c(0, -1, 60, 1000, 1e9, -1e9)),
+    data.frame(setter = "second<-", field = "sec", value = c(0, -1, 60, 1000, 1e9, -1e9))
   )
 
   for (i in seq_len(nrow(values))) {
-    by_matrix <- as.parttime("2019-01-15T10:20:30")
+    by_matrix <- as.parttime("2019-01-31T10:20:30")
     by_matrix[, values$field[i]] <- values$value[i]
     expect_identical(
-      datetime_fields(assign_field(values$setter[i], as.parttime("2019-01-15T10:20:30"), values$value[i])),
+      datetime_fields(assign_field(values$setter[i], as.parttime("2019-01-31T10:20:30"), values$value[i])),
       datetime_fields(by_matrix),
       info = paste(values$setter[i], values$value[i])
     )
   }
+})
+
+test_that("a carry of any size is exact and agrees with lubridate", {
+  start <- "2019-01-31T10:20:30"
+  at <- as.POSIXct("2019-01-31 10:20:30", tz = "UTC")
+  sizes <- c(1e6, 1e7, 1e9, 1e11, -1e6, -1e7, -1e9, -1e11)
+
+  for (setter in c("day<-", "hour<-", "minute<-", "second<-")) {
+    for (value in sizes) {
+      theirs <- as.POSIXlt(getExportedValue("lubridate", setter)(at, value), tz = "UTC")
+      expect_identical(
+        datetime_fields(assign_field(setter, as.parttime(start), value)),
+        cbind(theirs$year + 1900, theirs$mon + 1, theirs$mday, theirs$hour, theirs$min, theirs$sec),
+        info = paste(setter, value)
+      )
+    }
+  }
+
+  # known answers, so that the carry does not rest on lubridate alone
+  expect_identical(
+    datetime_fields(assign_field("day<-", as.parttime(start), 1e6)),
+    cbind(4756, 11, 27, 10, 20, 30)
+  )
+  expect_identical(
+    datetime_fields(assign_field("day<-", as.parttime(start), 1e7)),
+    cbind(29398, 1, 25, 10, 20, 30)
+  )
+  expect_identical(
+    datetime_fields(assign_field("day<-", as.parttime(start), 1e9)),
+    cbind(2739926, 1, 3, 10, 20, 30)
+  )
+  expect_identical(
+    datetime_fields(assign_field("hour<-", as.parttime(start), 1e9)),
+    cbind(116098, 7, 16, 16, 20, 30)
+  )
+  expect_identical(
+    datetime_fields(assign_field("day<-", as.parttime(start), -1e9)),
+    cbind(-2735889, 12, 29, 10, 20, 30)
+  )
+})
+
+test_that("one huge value among many carries by itself", {
+  x <- as.parttime(rep("2019-01-31T10:20:30", 1000))
+  day(x) <- c(rep(31, 999), 1e9)
+
+  expect_identical(
+    datetime_fields(x),
+    rbind(
+      matrix(c(2019, 1, 31, 10, 20, 30), nrow = 999, ncol = 6, byrow = TRUE),
+      c(2739926, 1, 3, 10, 20, 30)
+    )
+  )
+})
+
+test_that("a value too large to carry exactly is an error", {
+  x <- as.parttime("2019-01-31T10:20:30")
+  for (setter in c("year<-", "month<-", "day<-", "hour<-", "minute<-", "second<-")) {
+    expect_error(assign_field(setter, x, 1e17), "too large to carry over exactly", info = setter)
+    expect_error(assign_field(setter, x, -2.9e17), "too large to carry over exactly", info = setter)
+  }
+
+  # a day within the bound whose count of days is past it
+  expect_error(day(x) <- 2^52, "too large to carry over exactly")
+  expect_error(x[, "day"] <- 1e17, "too large to carry over exactly")
+
+  # 4e15 days is within it: the result is that many days on from January
+  day(x) <- 4e15
+  fields <- datetime_fields(x)
+  expect_identical(
+    civil_to_days(fields[, 1], fields[, 2]) + fields[, 3] - 1,
+    civil_to_days(2019, 1) + 4e15 - 1
+  )
+  expect_identical(fields[, 4:6], c(10, 20, 30))
+})
+
+test_that("an out-of-range value keeps the known fields below an unknown one", {
+  expect_warning(
+    x <- as.parttime(
+      c("2003-12--T13:15:17", "2003-12-15T13:-:17", "2003---15", "--12-31", "-----T07:15"),
+      format = parse_cdisc_datetime
+    ),
+    "experimental"
+  )
+
+  by_accessor <- x
+  hour(by_accessor) <- 25
+  by_matrix <- x
+  by_matrix[, "hour"] <- 25
+
+  # the day takes the carry where it is known; an unknown day absorbs it
+  expected <- rbind(
+    c(2003, 12, NA, 1, 15, 17),
+    c(2003, 12, 16, 1, NA, 17),
+    c(2003, NA, 16, 1, NA, NA),
+    c(NA, 1, 1, 1, NA, NA),
+    c(NA, NA, NA, 1, 15, NA)
+  )
+  expect_identical(datetime_fields(by_accessor), expected)
+  expect_identical(datetime_fields(by_matrix), expected)
+
+  # seconds carry into an unknown minute, which stays unknown and passes
+  # nothing on to the hour
+  second(x) <- 3700
+  expect_identical(
+    datetime_fields(x),
+    rbind(
+      c(2003, 12, NA, 14, 16, 40),
+      c(2003, 12, 15, 13, NA, 40),
+      c(2003, NA, 15, NA, NA, 40),
+      c(NA, 12, 31, NA, NA, 40),
+      c(NA, NA, NA, 8, 16, 40)
+    )
+  )
+})
+
+test_that("a day is carried into a known month only", {
+  # an unknown month has no length to carry by
+  x <- parttime(year = 2003, month = NA, day = 15, hour = 13)
+  day(x) <- 31
+  expect_identical(datetime_fields(x), cbind(2003, NA_real_, 31, 13, NA_real_, NA_real_))
+  day(x) <- 32
+  expect_identical(datetime_fields(x), cbind(2003, NA_real_, NA_real_, 13, NA_real_, NA_real_))
+
+  # February of an unknown year may have 29 days; past that the day depends on
+  # the year and the month does not
+  x <- parttime(year = NA, month = 2, day = 1)
+  day(x) <- 29
+  expect_identical(datetime_fields(x)[, 2:3], c(2, 29))
+  day(x) <- 30
+  expect_identical(datetime_fields(x)[, 2:3], c(3, NA))
+
+  x <- parttime(year = NA, month = 3, day = 1)
+  day(x) <- 0
+  expect_identical(datetime_fields(x)[, 2:3], c(2, NA))
+
+  # the same in every year
+  x <- parttime(year = NA, month = 12, day = 1)
+  day(x) <- 32
+  expect_identical(datetime_fields(x)[, 2:3], c(1, 1))
+  x <- parttime(year = NA, month = 6, day = 1)
+  day(x) <- -30
+  expect_identical(datetime_fields(x)[, 2:3], c(5, 1))
 })
 
 test_that("a replacement accessor recycles one value and carries each element by itself", {
@@ -307,21 +448,4 @@ test_that("`tz<-` takes minutes, keeps the other fields and refuses a zone name"
 
   expect_error(tz(x) <- "America/New_York", "offset in minutes")
   expect_error(tz(x) <- "+0530", "offset in minutes")
-})
-
-test_that("carrying over stops for a value that already holds an infinite field", {
-  fmat <- vctrs::field(as.parttime(c("2019-01-31T10:20:30", "2019-06-15T10:20:30")), "pttm_mat")
-  for (field in c("day", "hour", "min", "sec")) {
-    infinite <- fmat
-    infinite[2, field] <- Inf
-    expect_error(carry_over(infinite), "infinite", info = field)
-    infinite[2, field] <- -Inf
-    expect_error(carry_over(infinite), "infinite", info = field)
-  }
-
-  # rows in range, an empty matrix and a missing row come back as they are
-  expect_identical(carry_over(fmat), fmat)
-  expect_identical(carry_over(fmat[0, , drop = FALSE]), fmat[0, , drop = FALSE])
-  missing <- vctrs::field(as.parttime(NA), "pttm_mat")
-  expect_identical(carry_over(missing), missing)
 })

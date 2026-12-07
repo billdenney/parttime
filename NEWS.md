@@ -32,6 +32,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `parse_to_parttime_matrix()`, `parse_iso8601_datetime()` and
+  `parse_cdisc_datetime()` give a matrix with no rows for an empty vector,
+  where they stopped with an error.
 
 # parttime 0.1.2
 

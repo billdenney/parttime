@@ -383,3 +383,23 @@ test_that("to_gmt() keeps the known fields of a value with an unknown field abov
     )
   )
 })
+
+test_that("reflow_fields() flattens a difference of fields into days when asked", {
+  x <- vctrs::field(as.parttime("2019-06-23T04:33:21.123"), "pttm_mat")
+  y <- vctrs::field(as.parttime("2018-02-08T12:59:28.987"), "pttm_mat")
+  fields <- c("year", "month", "day", "hour", "min", "sec")
+
+  # 1 year, 4 months, 15 days less 8:26:07.864
+  expect_equal(unname(reflow_fields(x - y)[, fields]), c(1, 4, 14, 15, 33, 52.136))
+
+  # a year of 365 days and January to March, 90 days
+  expect_equal(unname(reflow_fields(x - y, days = 0)[, fields]), c(NA, NA, 469, 15, 33, 52.136))
+  expect_equal(unname(reflow_fields(x - y, days = 3)[, fields]), c(NA, NA, 472, 15, 33, 52.136))
+  # six hours more for each year
+  expect_equal(unname(reflow_fields(x - y, days = TRUE)[, fields]), c(NA, NA, 469, 21, 33, 52.136))
+
+  # without a year or a month there is nothing to flatten
+  unknown <- x - y
+  unknown[, "month"] <- NA
+  expect_equal(unname(reflow_fields(unknown, days = 0)[, fields]), c(NA, NA, 14, 15, 33, 52.136))
+})

@@ -449,3 +449,18 @@ test_that("`tz<-` takes minutes, keeps the other fields and refuses a zone name"
   expect_error(tz(x) <- "America/New_York", "offset in minutes")
   expect_error(tz(x) <- "+0530", "offset in minutes")
 })
+
+test_that("`tz<-` takes a fraction of a minute and an offset of any size", {
+  x <- as.parttime(c("2019-01-31T10:20:30", "2019-06"))
+  before <- datetime_fields(x)
+
+  tz(x) <- 30.5
+  expect_identical(unname(tz(x)), c(30.5, 30.5))
+  expect_identical(unname(vctrs::field(x, "pttm_mat")[, "tzhour"]), c(30.5, 30.5) / 60)
+  expect_identical(datetime_fields(x), before)
+
+  # the size is not checked: 100000 minutes is more than 69 days
+  tz(x) <- c(100000, -100000)
+  expect_identical(unname(tz(x)), c(100000, -100000))
+  expect_identical(datetime_fields(x), before)
+})

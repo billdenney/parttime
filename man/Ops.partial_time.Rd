@@ -34,6 +34,16 @@ are recorded at the same offset and a field known to both differs. In every
 other case it is \code{NA}; that includes two values at different or unknown
 offsets whose times interleave without ever coinciding. \code{!=} is the negation
 of \code{==}.
+
+A \code{Date}, a \code{POSIXct} or \code{POSIXlt}, or a character vector on either side of
+a comparison is read with \code{\link[=as.parttime]{as.parttime()}} first. A \code{Date} therefore compares
+as a day whose time of day is unknown, at the assumed UTC offset, and a
+date-time as the one time it is, at its own UTC offset. A bare \code{NA} is a
+missing value. A value of any other type is an error.
+
+The two sides are recycled to a common length by the rules of
+\code{\link[vctrs:vec_recycle_common]{vctrs::vec_recycle_common()}}: a side of length one is repeated, and any
+other pair of unequal lengths is an error.
 }
 \examples{
 #                 when assume_tz "GMT"         when assume_tz NA

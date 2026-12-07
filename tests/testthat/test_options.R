@@ -3,7 +3,7 @@ assume <- function(opt, code) {
 }
 
 test_that("an unset option assumes UTC", {
-  expect_equal(assume(NULL, assumed_tz_offset()), 0)
+  expect_identical(assume(NULL, assumed_tz_offset()), 0)
 
   # every way of making a value takes the same default
   made <- assume(NULL, list(
@@ -67,17 +67,28 @@ test_that("loading the package sets no option and prints nothing", {
 })
 
 test_that("UTC may be named", {
-  expect_equal(assume("UTC", assumed_tz_offset()), 0)
-  expect_equal(assume("GMT", assumed_tz_offset()), 0)
-  expect_equal(assume(0L, assumed_tz_offset()), 0)
+  expect_identical(assume("UTC", assumed_tz_offset()), 0)
+  expect_identical(assume("GMT", assumed_tz_offset()), 0)
+  expect_identical(assume(0L, assumed_tz_offset()), 0)
+  expect_identical(assume("+0000", assumed_tz_offset()), 0)
+  expect_identical(assume("-000", assumed_tz_offset()), 0)
 })
 
 test_that("a fixed offset is read in minutes or as '+HHMM'", {
-  expect_equal(assume(-240, assumed_tz_offset()), -240)
-  expect_equal(assume(330L, assumed_tz_offset()), 330)
-  expect_equal(assume("+0530", assumed_tz_offset()), 330)
-  expect_equal(assume("-0400", assumed_tz_offset()), -240)
-  expect_equal(assume("0530", assumed_tz_offset()), 330)
+  expect_identical(assume(-240, assumed_tz_offset()), -240)
+  expect_identical(assume(330L, assumed_tz_offset()), 330)
+  expect_identical(assume(90.5, assumed_tz_offset()), 90.5)
+  expect_identical(assume("+0530", assumed_tz_offset()), 330)
+  expect_identical(assume("-0400", assumed_tz_offset()), -240)
+  expect_identical(assume("0530", assumed_tz_offset()), 330)
+  expect_identical(assume("+530", assumed_tz_offset()), 330)
+  expect_identical(assume("+1400", assumed_tz_offset()), 840)
+  expect_identical(assume("-1200", assumed_tz_offset()), -720)
+  expect_identical(assume("+0059", assumed_tz_offset()), 59)
+
+  # the size of the offset is the user's choice
+  expect_identical(assume(900, assumed_tz_offset()), 900)
+  expect_identical(assume("+2500", assumed_tz_offset()), 1500)
 
   expect_equal(unname(tz(assume("+0530", as.parttime("2019-07-01T10:00:00")))), 330)
   # an offset written in the text is kept
@@ -87,19 +98,27 @@ test_that("a fixed offset is read in minutes or as '+HHMM'", {
 test_that("NA assumes nothing", {
   expect_identical(assume(NA, assumed_tz_offset()), NA_real_)
   expect_identical(assume(NA_real_, assumed_tz_offset()), NA_real_)
+  expect_identical(assume(NA_integer_, assumed_tz_offset()), NA_real_)
   expect_identical(assume(NA_character_, assumed_tz_offset()), NA_real_)
+  expect_identical(assume(NaN, assumed_tz_offset()), NA_real_)
 
   x <- assume(NA, as.parttime("2019-07-01T10:00:00"))
   expect_equal(unname(tz(x)), NA_real_)
   expect_equal(as.POSIXct(x, tz = "UTC"), as.POSIXct(NA, tz = "UTC"), ignore_attr = "names")
 })
 
-test_that("a time zone name is refused, as zones are not handled", {
-  for (zone in c("America/New_York", "Europe/London", "local", "", "+05:30", "Z", "5")) {
+test_that("text that is not UTC or a '+HHMM' offset is refused", {
+  # zones are not handled, so a zone name is refused and not looked up
+  not_offsets <- c(
+    "America/New_York", "Europe/London", "local", "Z", "utc", "UTC ",
+    "", "0", "-0", "5", "+14", "+05:30", " +0530", "+0560", "+0199", "+05300"
+  )
+  for (txt in not_offsets) {
     expect_error(
-      assume(zone, assumed_tz_offset()),
-      "A time zone name is not supported",
-      info = zone
+      assume(txt, assumed_tz_offset()),
+      "which is not \"UTC\", \"GMT\" or a \"+HHMM\" offset. A time zone name is not supported",
+      fixed = TRUE,
+      info = txt
     )
   }
   # the error reaches the user from the functions that make a value
@@ -111,10 +130,18 @@ test_that("a time zone name is refused, as zones are not handled", {
     assume("America/New_York", parttime(2019)),
     "A time zone name is not supported"
   )
+  expect_error(
+    assume("America/New_York", as.parttime(as.Date("2019-07-01"))),
+    "A time zone name is not supported"
+  )
 })
 
 test_that("an option that is not one offset is refused", {
-  for (opt in list(c(0, 60), character(0), TRUE, list(0), c("UTC", "GMT"))) {
+  not_one_offset <- list(
+    c(0, 60), numeric(0), character(0), c("UTC", "GMT"), TRUE, list(0),
+    factor("UTC"), as.Date("2019-07-01"), 1i
+  )
+  for (opt in not_one_offset) {
     expect_error(
       assume(opt, assumed_tz_offset()),
       "must be one number of minutes",
@@ -123,4 +150,12 @@ test_that("an option that is not one offset is refused", {
   }
   expect_error(assume(Inf, assumed_tz_offset()), "must be a finite number")
   expect_error(assume(-Inf, assumed_tz_offset()), "must be a finite number")
+})
+
+test_that("an explicit `tz` formats without reading the option", {
+  x <- assume(0, as.parttime("2019-07-01T10:00:00+02:00"))
+  expect_identical(
+    assume("America/New_York", format(x, tz = TRUE, quote = FALSE)),
+    assume(0, format(x, tz = TRUE, quote = FALSE))
+  )
 })

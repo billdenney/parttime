@@ -27,7 +27,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   gives the same result in any time zone.  The option
   `parttime.assume_tz_offset` still sets another fixed offset, or `NA` to assume
   nothing, and is documented in `?parttime_options`.  Unset (`NULL`) now means
-  UTC where it meant that nothing was assumed.  A time zone name in the option
+  UTC where it meant that nothing was assumed, and it is what
+  `getOption("parttime.assume_tz_offset")` gives after loading, where that gave
+  0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
 

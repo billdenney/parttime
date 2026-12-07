@@ -18,10 +18,14 @@
 #' * unset (`NULL`), `0`, `"UTC"` or `"GMT"`: assume UTC.
 #' * a number: a fixed offset in minutes, such as `-240` for four hours behind
 #'   UTC.
-#' * text of the form `"+HHMM"`: a fixed offset, such as `"+0530"`.
+#' * text of the form `"+HHMM"` or `"-HHMM"`: a fixed offset, such as
+#'   `"+0530"`.  The sign and a leading zero may be left out.
 #' * `NA`: assume nothing.  The offset stays unknown, so two such values a few
 #'   hours apart cannot be put in order, and the value does not convert to a
 #'   `POSIXct`.
+#'
+#' The size of the offset is not checked, only that the minutes of the text
+#' form are below 60.
 #'
 #' A time zone name such as `"America/New_York"` is an error.  One offset per
 #' value cannot follow a zone through its clock changes, and a partial value
@@ -30,8 +34,8 @@
 #' version.
 #'
 #' @section `parttime.print_verbose`:
-#' `TRUE` or `FALSE` (the default): whether a value is printed with every
-#' field, including the fields that are unknown.
+#' `TRUE` or `FALSE` (the default): whether a value is printed with the fields
+#' that are unknown, shown as `?`, where they are otherwise left out.
 #'
 #' @examples
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
@@ -69,11 +73,11 @@ assumed_tz_offset <- function() {
   }
   if (opt %in% c("UTC", "GMT")) return(0)
 
-  if (!grepl("^[+-]?[0-9]{3,4}$", opt)) {
+  # three or four digits, of which the last two are minutes
+  if (!grepl("^[+-]?[0-9]{1,2}[0-5][0-9]$", opt)) {
     stop(
-      what, " is \"", opt, "\", which is not a \"+HHMM\" offset. ",
-      "A time zone name is not supported: assume a fixed offset, or UTC. ",
-      "See `?parttime_options`."
+      what, " is \"", opt, "\", which is not \"UTC\", \"GMT\" or a \"+HHMM\" ",
+      "offset. A time zone name is not supported. See `?parttime_options`."
     )
   }
 

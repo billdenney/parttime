@@ -2,8 +2,12 @@
 #'
 #' @param x a datetime-like object to impute
 #' @param time a datetime-like object to use for imputation
-#' @param tz a character timezone name for imputation, a character value to use
-#'   as the timezone part of the datetime or an numeric minute offset.
+#' @param tz the UTC offset to impute where neither `x` nor `time` has one: a
+#'   number of minutes, text among `"UTC"`, `"GMT"`, `"Z"`, `"+HHMM"`,
+#'   `"+HH:MM"` and `"+HH"`, or `NA` to leave the offset unknown.  It is read
+#'   as the option `parttime.assume_tz_offset` is (see [parttime_options]), so
+#'   a time zone name is an error.  When `res` stops before the offset, the
+#'   offset of `time` is set aside and `tz` is imputed in its place.
 #' @param ... additional individual named fields to impute. Can be one of
 #'   "year", "month", "day", "hour", "min", "sec", "tzhour"
 #'
@@ -101,7 +105,7 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 #' @export
 impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   dots <- list(...)
-  tz <- interpret_tz(tz)
+  tz <- as_offset_minutes(tz, "`tz`")
 
   if (missing(time)) {
     impute_pttm <- parttime(NA)
@@ -129,7 +133,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   }
 
   tzhour_na <- is.na(vctrs::field(impute_pttm, "pttm_mat")[, "tzhour"])
-  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz %/% 60
+  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz / 60
 
 
   # recycle imputed partial_time to length of x
@@ -163,7 +167,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
 #' @export
 impute_time.matrix <- function(x, time, tz = "GMT", ...) {
-  tz <- interpret_tz(tz)
+  tz <- as_offset_minutes(tz, "`tz`")
   if (is.character(time)) time <- as.parttime(time)
 
   time <- as.matrix(time)
@@ -175,29 +179,4 @@ impute_time.matrix <- function(x, time, tz = "GMT", ...) {
   x[, datetime_parts][xna] <- matrix(rep(time, nrow(x)), ncol = ncol(time), byrow = TRUE)[xna]
 
   x
-}
-
-
-
-#' Interpret a timezone as an offset in minutes
-#'
-#' A numeric value is already an offset and passes through.  A character value is
-#' either the `"+HHMM"` form, which is read directly, or a timezone name, which
-#' `gmtoff()` resolves.  The two forms may be mixed in one vector.
-#'
-#' @param tz a numeric offset in minutes, or a character vector of `"+HHMM"`
-#'   offsets and timezone names
-#' @return A numeric vector of offsets in minutes, `NA` where `tz` is.  An
-#'   unrecognised timezone name is an error rather than `NA`, so a mistyped one
-#'   is not silently read as an unknown offset.
-#' @noRd
-interpret_tz <- function(tz) {
-  if (!is.character(tz)) return(tz)
-  offset <- suppressWarnings(as.numeric(tz))
-  named <- !is.na(tz) & is.na(offset)
-  offset <- ((abs(offset) %/% 100) * 60 + abs(offset) %% 100) * sign(offset)
-  if (any(named)) {
-    offset[named] <- vapply(tz[named], gmtoff, numeric(1), USE.NAMES = FALSE)
-  }
-  offset
 }

@@ -32,6 +32,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* The `tz` argument of `impute_time()` and the functions beside it is read as
+  the option `parttime.assume_tz_offset` is.  It keeps the minutes of an
+  offset, where `"+0530"` imputed +05:00 and `"-0530"` imputed -06:00.  A time
+  zone name is an error, where it was read as the offset that zone had on
+  1970-01-01, and so is a bare number as text such as `"5"`, where it was read
+  as five minutes.  Both the argument and the option now also take `"Z"`,
+  `"+HH:MM"` and `"+HH"`.
 
 # parttime 0.1.2
 

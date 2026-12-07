@@ -103,7 +103,7 @@ format_field_matrix <- function(x,
     if ((!missing(tz) && tz) || identical(tzs, FALSE)) {
       i <- !is.na(x[, "tzhour"])
 
-      assumed_tz <- interpret_tz(getOption("parttime.assume_tz_offset", NA))
+      assumed_tz <- assumed_tz_offset()
       if (missing(tz) && !is.na(assumed_tz)) {
         i <- i & (x[, "tzhour"] * 60) != assumed_tz
       } else if (!missing(tz)) {

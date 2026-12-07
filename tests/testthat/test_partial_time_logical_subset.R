@@ -119,3 +119,83 @@ test_that("head(), tail() and rev() of a comparison keep its class", {
   expect_identical(definitely(tail(cmp, 2)), c(NA, FALSE))
   expect_identical(definitely(rev(cmp)), c(FALSE, NA, FALSE, FALSE, TRUE))
 })
+
+assignment_message <- paste0(
+  "A partial time comparison cannot be assigned into, because one value does ",
+  "not give its answer at every resolution. Convert it with `possibly()`, ",
+  "`definitely()` or `as.logical()` first."
+)
+
+test_that("assigning into a comparison with `[<-` stops, for every kind of index", {
+  indices <- c(subset_indices(), list("beyond the end" = 7L))
+
+  for (how in names(indices)) {
+    cmp <- subset_comparison()
+    expect_error(cmp[indices[[how]]] <- TRUE, assignment_message, fixed = TRUE, info = how)
+  }
+
+  cmp <- subset_comparison()
+  expect_error(cmp[] <- FALSE, assignment_message, fixed = TRUE)
+  expect_error(cmp[2] <- NA, assignment_message, fixed = TRUE)
+  expect_error(cmp[is.na(cmp)] <- FALSE, assignment_message, fixed = TRUE)
+  expect_error(cmp[1:2] <- cmp[2:1], assignment_message, fixed = TRUE)
+})
+
+test_that("assigning into a comparison with `[[<-` stops", {
+  cmp <- subset_comparison()
+
+  expect_error(cmp[[2]] <- TRUE, assignment_message, fixed = TRUE)
+  expect_error(cmp[[1]] <- NA, assignment_message, fixed = TRUE)
+  expect_error(cmp[[7]] <- FALSE, assignment_message, fixed = TRUE)
+})
+
+test_that("assigning into an empty or a one-element comparison stops too", {
+  empty <- subset_comparison()[integer(0)]
+  one <- subset_comparison()[1]
+
+  expect_error(empty[1] <- TRUE, assignment_message, fixed = TRUE)
+  expect_error(empty[[1]] <- TRUE, assignment_message, fixed = TRUE)
+  expect_error(one[1] <- FALSE, assignment_message, fixed = TRUE)
+  expect_error(one[[1]] <- FALSE, assignment_message, fixed = TRUE)
+})
+
+test_that("a refused assignment leaves the comparison as it was", {
+  cmp <- subset_comparison()
+  before <- cmp
+
+  expect_error(cmp[2] <- TRUE, assignment_message, fixed = TRUE)
+  expect_error(cmp[[2]] <- TRUE, assignment_message, fixed = TRUE)
+  expect_identical(cmp, before)
+  expect_identical(possibly(cmp), subset_expected()$possibly)
+  expect_identical(definitely(cmp), subset_expected()$definitely)
+})
+
+test_that("ifelse() on a comparison stops, and answers once it is converted", {
+  cmp <- subset_comparison()
+
+  expect_error(ifelse(cmp, "before", "after"), assignment_message, fixed = TRUE)
+  expect_identical(
+    ifelse(as.logical(cmp), "before", "after"),
+    c("before", NA, "after", NA, NA)
+  )
+  expect_identical(
+    ifelse(possibly(cmp), "before", "after"),
+    c("before", "before", "after", NA, "before")
+  )
+})
+
+test_that("a converted comparison takes an assignment", {
+  cmp <- subset_comparison()
+
+  settled <- possibly(cmp)
+  settled[2] <- FALSE
+  expect_identical(settled, c(TRUE, FALSE, FALSE, NA, TRUE))
+
+  plain <- as.logical(cmp)
+  plain[[4]] <- TRUE
+  expect_identical(plain, c(TRUE, NA, FALSE, TRUE, NA))
+
+  certain <- definitely(cmp)
+  certain[is.na(certain)] <- FALSE
+  expect_identical(certain, c(TRUE, FALSE, FALSE, FALSE, FALSE))
+})

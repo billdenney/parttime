@@ -87,6 +87,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * A subset of a comparison, such as `(x < y)[1:2]`, is still a comparison, so
   `possibly()` and `definitely()` apply to it where they stopped with "no
   applicable method".
+* Assigning into a comparison, as in `cmp[2] <- TRUE` or `cmp[[2]] <- TRUE`, is
+  an error.  It changed the value underneath and not the answers at each
+  resolution, so printing, `as.logical()`, `possibly()` and `definitely()` went
+  on giving the old answer.  Convert the comparison with `possibly()`,
+  `definitely()` or `as.logical()` first.  `ifelse()` assigns into its test, so
+  it needs the converted comparison too; it returned an object that printed as
+  the comparison.
 * `has_partial()` takes a component held in a variable, as in
   `comp <- "month"; has_partial(x, comp)`, which stopped because the name of
   the variable was read in place of its value.  A bare component name such as

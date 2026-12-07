@@ -211,6 +211,10 @@ eq_parttimes <- function(generic, e1, e2) {
 #' offsets whose times interleave without ever coinciding. `!=` is the negation
 #' of `==`.
 #'
+#' The two sides are recycled to a common length by the rules of
+#' [vctrs::vec_recycle_common()]: a side of length one is repeated, and any
+#' other pair of unequal lengths is an error.
+#'
 #' @return the binary operator result of `partial_time` `e1` with `e2`. See
 #'   Details for more information on operator behaviors.
 #'
@@ -232,6 +236,10 @@ eq_parttimes <- function(generic, e1, e2) {
 #' @seealso possibly definitely
 #' @export
 Ops.partial_time <- function(e1, e2) {
+  operands <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
+  e1 <- operands$e1
+  e2 <- operands$e2
+
   f <- switch(
     .Generic,
     "==" = eq_parttimes,
@@ -271,6 +279,10 @@ Ops.timespan <- function(e1, e2) {
 
   if (is.null(f))
     warning(sprintf("'%s' not defined for \"timespan\" objects", .Generic))
+
+  operands <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
+  e1 <- operands$e1
+  e2 <- operands$e2
 
   # Missingness is read before the bounds are completed, which fills every
   # component and leaves nothing to tell a missing value by.

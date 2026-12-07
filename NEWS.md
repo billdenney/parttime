@@ -32,6 +32,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* A comparison recycles a side of length one, so
+  `as.parttime(c("2019", "2021")) < as.parttime("2020")` answers for each
+  element where it stopped with "non-conformable arrays".  Lengths that do not
+  recycle are an error that gives the two lengths.  The ordering of two
+  timespans recycles the same way.
 
 # parttime 0.1.2
 

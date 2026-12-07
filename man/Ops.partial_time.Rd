@@ -19,9 +19,12 @@ Details for more information on operator behaviors.
 Handler for Ops generics for partial_time objects
 }
 \details{
-\code{partial_time} objects only implement binary operators \code{==} and \code{!=}. For
-other operators, \code{partial_time}s are first converted to \code{partial_timespan}s
-for operator evaluation.
+Only the six comparison operators are defined. \code{==} and \code{!=} compare the
+fields of the two values; for \code{<}, \code{<=}, \code{>} and \code{>=} the values are first
+converted to timespans. Every other operator, such as \code{-}, \code{+} with a number
+or a unary \code{-}, stops with an error that names the operator and the classes
+of its operands, and so does \code{\link[=diff]{diff()}}, which subtracts. Adding a lubridate
+\code{Period} has a method of its own.
 
 \code{<}, \code{<=}, \code{>} and \code{>=} answer for every time the two values can denote: an
 unknown field can be anything in its range, and an unknown offset anything

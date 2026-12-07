@@ -128,6 +128,11 @@ test_that("assigning an hour before midnight moves into the month before", {
   expect_equal(pttm[[1, "hour"]], 23)
 })
 
+# The date and time fields of `x` as they are stored
+stored_fields <- function(x) {
+  unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day", "hour", "min", "sec")])
+}
+
 # the date and time fields of a parsed or constructed value, reflowed
 reflowed <- function(x) {
   unname(reflow_fields(vctrs::field(x, "pttm_mat"))[, c("year", "month", "day", "hour", "min", "sec"), drop = FALSE])
@@ -216,7 +221,7 @@ test_that("assignment into the field matrix carries a day past the next month", 
 })
 
 test_that("reflow_fields() does the same work whatever the size of the carry", {
-  # each of these took 27 days a pass before, so the last never returned
+  # a carry of 1e7 or 1e15 days costs one pass, as a carry of one day does
   expect_identical(reflowed(parttime(2019, 1, 1e7))[, 1:3], c(29398, 1, 25))
   expect_identical(reflowed(parttime(2019, 1, 31, 1e9))[, 1:4], c(116098, 7, 16, 16))
 
@@ -355,11 +360,9 @@ test_that("to_gmt() keeps the known fields of a value with an unknown field abov
     "experimental"
   )
 
-  fields <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day", "hour", "min", "sec")])
-
   tz(x) <- 120
   expect_identical(
-    fields(to_gmt(x)),
+    stored_fields(to_gmt(x)),
     rbind(
       c(2003, 12, NA, 11, 15, 17),
       c(2003, 12, 15, 11, NA, 17),
@@ -373,7 +376,7 @@ test_that("to_gmt() keeps the known fields of a value with an unknown field abov
   # behind UTC, across midnight and the end of the year
   tz(x) <- -330
   expect_identical(
-    fields(to_gmt(x)),
+    stored_fields(to_gmt(x)),
     rbind(
       c(2003, 12, NA, 18, 45, 17),
       c(2003, 12, 15, 19, NA, 17),

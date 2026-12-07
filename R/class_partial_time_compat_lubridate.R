@@ -96,7 +96,7 @@ gen_set_field_fn <- function(field) {
 #' of `x`.  For the year, month, day, hour and minute it must be a whole
 #' number; the second may have a fraction.  A value that cannot be carried
 #' exactly is an error: one beyond `2^52` (about 4.5e15) in size, or one that
-#' leads to a date that many days from 1970.
+#' leads to a count of days from 1970-01-01 beyond `2^52`.
 #'
 #' `tz()` gives the UTC offset in minutes, such as 330 for +05:30, and `NA`
 #' where no offset is known.  This differs from `lubridate::tz()`, which gives

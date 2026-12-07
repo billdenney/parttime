@@ -47,6 +47,8 @@ unknown.
 No field, and no count of days from 1970-01-01, may be larger than \code{2^52}
 (about 4.5e15) in size: R's \code{\%/\%} and \code{\%\%} are exact up to there.  A larger
 or an infinite value is an error, as is a year or a month with a fraction.
+With \code{days} given, the fields are held to that size, and the count of days
+and a fraction in the year or the month are not checked.
 }
 \examples{
 

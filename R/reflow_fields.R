@@ -30,6 +30,8 @@
 #' No field, and no count of days from 1970-01-01, may be larger than `2^52`
 #' (about 4.5e15) in size: R's `%/%` and `%%` are exact up to there.  A larger
 #' or an infinite value is an error, as is a year or a month with a fraction.
+#' With `days` given, the fields are held to that size, and the count of days
+#' and a fraction in the year or the month are not checked.
 #'
 #' @param fmat a fields matrix as part of a partial_time or partial_difftime
 #' @param days a logical indicating whether year and month should be consolidated
@@ -116,8 +118,9 @@ reflow_limit <- 2^52
 assert_carriable <- function(x) {
   if (any(abs(x) > reflow_limit, na.rm = TRUE)) {
     stop(
-      "A date or time field is infinite or beyond 2^52 (about 4.5e15), which ",
-      "is too large to carry over exactly."
+      "A date or time field, or the count of days from 1970-01-01 that it ",
+      "leads to, is infinite or beyond 2^52 (about 4.5e15), which is too large ",
+      "to carry over exactly."
     )
   }
 }

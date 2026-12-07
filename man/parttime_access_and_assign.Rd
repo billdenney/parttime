@@ -133,26 +133,37 @@ hour, the minute, the second, or the UTC offset (\code{tz()}).
 A value assigned outside the range of its field carries over into the fields
 above it, as it does in lubridate and in \code{x[, "month"] <- 13}: month 13 is
 January of the next year, day 0 is the last day of the month before, and
-hour -1 is 23:00 of the day before.  A day past the end of its month counts
-on into the next, so assigning month 2 to the 31st of January gives the 3rd
-of March (the 2nd in a leap year).
+hour -1 is 23:00 of the day before.  A carry of any length is exact, so day
+70 of January is the 11th of March.
 
-A value within the range of its field changes no other field, and assigning
-\code{NA} makes the field unknown.  An unknown field stays unknown when something
-is carried into it.  Carrying over is limited in a value whose month, day,
-hour or minute is unknown while a field below it is known, such as a known
-day of an unknown month: an out-of-range assignment there makes every field
-below the unknown one unknown as well.
+A value within the range of its field changes no other field, as long as the
+result is a date that exists.  Where it is not, the day counts on into the
+next month: assigning month 2 to the 31st of January gives the 3rd of March
+(the 2nd in a leap year).  Assigning \code{NA} makes the field unknown and
+changes no other field.
 
-The value assigned must be a whole number for every field but the second,
-and of length one or the length of \code{x}.
+An unknown field absorbs what is carried into it: it stays unknown, nothing
+is carried on from it, and the known fields keep their own remainder.
+Assigning hour 25 to a value with an unknown day gives hour 1 and leaves the
+day unknown.  A day is carried only into a month that is known: with the
+month unknown, a day outside 1 to 31 becomes unknown.  With the month known
+and the year unknown, the day is carried where the result is the same in
+every year, and becomes unknown where it depends on the length of February.
+
+The value assigned must be numeric or \code{NA}, and of length one or the length
+of \code{x}.  For the year, month, day, hour and minute it must be a whole
+number; the second may have a fraction.  A value that cannot be carried
+exactly is an error: one beyond \code{2^52} (about 4.5e15) in size, or one that
+leads to a date that many days from 1970.
 
 \code{tz()} gives the UTC offset in minutes, such as 330 for +05:30, and \code{NA}
 where no offset is known.  This differs from \code{lubridate::tz()}, which gives
 the name of a time zone; a \code{partial_time} records an offset and no zone.
-\code{tz(x) <- value} likewise takes minutes and stops for a time zone name.  It
-replaces the offset and leaves the date and the time of day as they are, so
-the value then denotes another instant.
+\code{tz(x) <- value} likewise takes minutes, which may have a fraction, and
+stops for a time zone name.  The size of the offset is not checked, as for
+the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
+assignment replaces the offset and leaves the date and the time of day as
+they are, so the value then denotes another instant.
 }
 \note{
 Care is taken to make these functions as compatible as possible with similar

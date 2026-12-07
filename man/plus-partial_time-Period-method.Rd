@@ -32,11 +32,12 @@ out of it: what the period holds for that field is dropped.  Adding a day to
 
 A sum outside the range of its field carries over into the fields above, as
 it does for the replacement accessors (see \link{parttime_access_and_assign}):
-the 31st of December plus one day is the 1st of January.  A day past the end
-of its month counts on into the next, so the 31st of January plus one month
-is the 3rd of March (the 2nd in a leap year); lubridate gives \code{NA} for that
-sum.  The limit described there for a value with an unknown field above a
-known one applies here too.
+the 31st of December plus one day is the 1st of January, and a carry of any
+length is exact.  A day past the end of its month counts on into the next,
+so the 31st of January plus one month is the 3rd of March (the 2nd in a leap
+year); lubridate gives \code{NA} for that sum.  An unknown field absorbs what is
+carried into it, as described there: 30 hours added to 10:00 of an unknown
+day give 16:00 of an unknown day.
 
 The value and the period are recycled to a common length: either may have
 length one, and otherwise the lengths must be the same.  A missing period

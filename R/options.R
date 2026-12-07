@@ -22,9 +22,9 @@
 #'   `"+HH:MM"` (`"+05:30"`) or `"+HH"` (`"-04"`).  In the `"+HHMM"` form the
 #'   sign and a leading zero may be left out (`"530"`); the other two forms
 #'   need the sign and both digits of the hour.
-#' * `NA`: assume nothing.  The offset stays unknown, so two such values a few
-#'   hours apart cannot be put in order, and the value does not convert to a
-#'   `POSIXct`.
+#' * `NA` (or `NaN`): assume nothing.  The offset stays unknown, so two such
+#'   values a few hours apart cannot be put in order, and the value does not
+#'   convert to a `POSIXct`.
 #'
 #' The size of the offset is not checked, only that the minutes of a text form
 #' are below 60.  Any other text is an error, among it a bare number such as

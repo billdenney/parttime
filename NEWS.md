@@ -45,7 +45,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   come before the minimum.  They, and `impute_time_mid()`, impute their `tz`
   for an unknown offset whatever offset `parttime.assume_tz_offset` assumes.
 * `to_gmt()` returns a value whose UTC offset is unknown as it is, where it
-  removed the hour, minute and second and labelled the value +00:00.
+  removed the hour, minute and second and labelled the value +00:00.  A
+  missing value is returned as it is too, with no offset, where it came back
+  labelled +00:00.
 * `impute_time(res = )` and the functions beside it stop with an error for a
   resolution that is not a field, such as `"week"`, where they imputed every
   field.

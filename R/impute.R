@@ -1,7 +1,11 @@
 #' Impute a partial time object with a timestamp or specific fields
 #'
 #' @param x a datetime-like object to impute
-#' @param time a datetime-like object to use for imputation
+#' @param time the time to impute from: a `partial_time`, or a value that
+#'   [as.parttime()] converts to one, such as text, a `Date` or a `POSIXct`.
+#'   A `POSIXct` gives its time of day and its own UTC offset, and a `Date`
+#'   gives a date only.  Text with no offset takes the assumed one, as any
+#'   value read from text does (see [parttime_options]).
 #' @param tz the UTC offset to impute where neither `x` nor `time` has one: a
 #'   number of minutes, text among `"UTC"`, `"GMT"`, `"Z"`, `"+HHMM"`,
 #'   `"+HH:MM"` and `"+HH"`, or `NA` to leave the offset unknown.  It is read
@@ -128,10 +132,8 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
       vctrs::field(impute_pttm, "pttm_mat")[, i] <- impute_dots[[i]]
     }
 
-  } else if ("partial_time" %in% class(time)) {
-    impute_pttm <- time
   } else {
-    impute_pttm <- as.parttime(as.character(time))
+    impute_pttm <- as.parttime(time)
   }
 
   if (!is.null(res)) {
@@ -191,9 +193,7 @@ resolution_field <- function(res) {
 #' @export
 impute_time.matrix <- function(x, time, tz = "GMT", ...) {
   tz <- as_offset_minutes(tz, "`tz`")
-  if (is.character(time)) time <- as.parttime(time)
-
-  time <- as.matrix(time)
+  if (!is.matrix(time)) time <- as.matrix(as.parttime(time))
   time <- time[, datetime_parts, drop = FALSE]
 
   time[is.na(time[, "tzhour"]), "tzhour"] <- tz / 60

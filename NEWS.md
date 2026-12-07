@@ -49,6 +49,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `impute_time(res = )` and the functions beside it stop with an error for a
   resolution that is not a field, such as `"week"`, where they imputed every
   field.
+* A `POSIXct` given to `impute_time()` as the time to impute from keeps its
+  time of day and its UTC offset.  It was read through `as.character()`, which
+  writes midnight as a date alone, so only the date was imputed, and the
+  offset was lost.  A value of a type that `as.parttime()` does not convert,
+  such as a number, is now an error, where it was read as text.
 
 # parttime 0.1.2
 

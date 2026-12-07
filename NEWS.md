@@ -44,6 +44,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   the maximum -12:00, where they imputed the reverse and the maximum could
   come before the minimum.  They, and `impute_time_mid()`, impute their `tz`
   for an unknown offset whatever offset `parttime.assume_tz_offset` assumes.
+* `to_gmt()` returns a value whose UTC offset is unknown as it is, where it
+  removed the hour, minute and second and labelled the value +00:00.
 
 # parttime 0.1.2
 

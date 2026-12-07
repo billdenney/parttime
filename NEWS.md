@@ -39,6 +39,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   1970-01-01, and so is a bare number as text such as `"5"`, where it was read
   as five minutes.  Both the argument and the option now also take `"Z"`,
   `"+HH:MM"` and `"+HH"`.
+* `impute_time_min()` and `impute_time_max()` give the earliest and the latest
+  time of a value whose UTC offset is unknown: the minimum imputes +14:00 and
+  the maximum -12:00, where they imputed the reverse and the maximum could
+  come before the minimum.  They, and `impute_time_mid()`, impute their `tz`
+  for an unknown offset whatever offset `parttime.assume_tz_offset` assumes.
 
 # parttime 0.1.2
 

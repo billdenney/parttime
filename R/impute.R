@@ -11,6 +11,12 @@
 #' @param ... additional individual named fields to impute. Can be one of
 #'   "year", "month", "day", "hour", "min", "sec", "tzhour"
 #'
+#' @details
+#' `impute_time_min()` and `impute_time_max()` give the earliest and the latest
+#' time a value can denote.  Where the offset of a value is unknown they impute
+#' the offset at which a clock time comes first, +14:00, and last, -12:00.
+#' `impute_time_mid()` imputes UTC there.
+#'
 #' @return a new `partial_time` with specified fields imputed by values provided
 #'   by the imputation `time`
 #'
@@ -34,7 +40,7 @@ impute_date <- function(x, time, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_min <- function(x, tz = "-1200", ...) {
+impute_time_min <- function(x, tz = "+1400", ...) {
   impute_time(x, time = time_min(), tz = tz, ...)
 }
 
@@ -50,7 +56,7 @@ impute_date_min <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_max <- function(x, tz = "+1400", ...) {
+impute_time_max <- function(x, tz = "-1200", ...) {
   impute_time(x, time = time_max(), tz = tz, ...)
 }
 

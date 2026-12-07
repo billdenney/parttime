@@ -44,6 +44,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   stops with one error that names it, where every such comparison stopped with
   "'list' object cannot be coerced to type 'double'" or a similar message.
   This uses `chooseOpsMethod()`, so the package now needs R 4.3.0.
+* An operator that is not defined for a partial time or a timespan stops once,
+  with an error that names the operator and the classes of both operands:
+  `x - y`, `x + 1`, `-x`, `diff(x)`, and `==` or any arithmetic on timespans.
+  These warned "not defined" and then stopped with an unrelated error.
 
 # parttime 0.1.2
 

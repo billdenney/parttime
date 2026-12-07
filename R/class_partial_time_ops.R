@@ -214,9 +214,16 @@ comparable_parttime <- function(x) {
 #' Stop for an operation that the classes of its operands do not define
 #'
 #' @param generic the name of the operation
-#' @param e1,e2 the operands
+#' @param e1,e2 the operands; `e2` is missing for a unary operator
 #' @noRd
 stop_undefined_op <- function(generic, e1, e2) {
+  if (missing(e2)) {
+    stop(
+      sprintf("unary '%s' is not defined for \"%s\" objects", generic, class(e1)[1]),
+      call. = FALSE
+    )
+  }
+
   stop(
     sprintf(
       "'%s' is not defined for \"%s\" and \"%s\" objects",
@@ -233,7 +240,8 @@ stop_undefined_op <- function(generic, e1, e2) {
 #' With a `Date` or a `POSIXct` on the other side, R finds two different
 #' methods for one operator and uses neither, unless a class claims the pair
 #' through [base::chooseOpsMethod()]. `Ops.partial_time()` reads the other side
-#' or stops with an error that names its class.
+#' or stops with an error that names its class, and `Ops.timespan()` stops
+#' likewise for anything but a timespan.
 #'
 #' @inheritParams base::chooseOpsMethod
 #' @return `TRUE`
@@ -243,6 +251,9 @@ chooseOpsMethod.partial_time <- function(x, y, mx, my, cl, reverse) {
   TRUE
 }
 
+#' @export
+chooseOpsMethod.timespan <- chooseOpsMethod.partial_time
+
 
 
 #' Handler for Ops generics for partial_time objects
@@ -251,9 +262,12 @@ chooseOpsMethod.partial_time <- function(x, y, mx, my, cl, reverse) {
 #' @param e2 objects
 #'
 #' @details
-#' `partial_time` objects only implement binary operators `==` and `!=`. For
-#' other operators, `partial_time`s are first converted to `partial_timespan`s
-#' for operator evaluation.
+#' Only the six comparison operators are defined. `==` and `!=` compare the
+#' fields of the two values; for `<`, `<=`, `>` and `>=` the values are first
+#' converted to timespans. Every other operator, such as `-`, `+` with a number
+#' or a unary `-`, stops with an error that names the operator and the classes
+#' of its operands, and so does [diff()], which subtracts. Adding a lubridate
+#' `Period` has a method of its own.
 #'
 #' `<`, `<=`, `>` and `>=` answer for every time the two values can denote: an
 #' unknown field can be anything in its range, and an unknown offset anything
@@ -298,15 +312,14 @@ chooseOpsMethod.partial_time <- function(x, y, mx, my, cl, reverse) {
 #' @seealso possibly definitely
 #' @export
 Ops.partial_time <- function(e1, e2) {
-  if (.Generic %in% comparison_generics) {
-    x1 <- comparable_parttime(e1)
-    x2 <- comparable_parttime(e2)
-    if (is.null(x1) || is.null(x2)) stop_undefined_op(.Generic, e1, e2)
-    e1 <- x1
-    e2 <- x2
-  }
+  if (missing(e2)) stop_undefined_op(.Generic, e1)
+  if (!.Generic %in% comparison_generics) stop_undefined_op(.Generic, e1, e2)
 
-  operands <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
+  x1 <- comparable_parttime(e1)
+  x2 <- comparable_parttime(e2)
+  if (is.null(x1) || is.null(x2)) stop_undefined_op(.Generic, e1, e2)
+
+  operands <- vctrs::vec_recycle_common(e1 = x1, e2 = x2)
   e1 <- operands$e1
   e2 <- operands$e2
 
@@ -331,6 +344,12 @@ Ops.partial_time <- function(e1, e2) {
 #' @param e1 objects
 #' @param e2 objects
 #'
+#' @details
+#' Only `<`, `<=`, `>` and `>=` are defined, and only for two timespans, which
+#' are recycled to a common length. Every other operator, `==` and `!=`
+#' included, and every other type on the other side stops with an error that
+#' names the operator and the classes of its operands.
+#'
 #' @return the binary operator result of `partial_timespan` `e1` with `e2`. See
 #'   Details for more information on operator behaviors.
 #'
@@ -347,8 +366,10 @@ Ops.timespan <- function(e1, e2) {
     NULL
   )
 
-  if (is.null(f))
-    warning(sprintf("'%s' not defined for \"timespan\" objects", .Generic))
+  if (missing(e2)) stop_undefined_op(.Generic, e1)
+  if (is.null(f) || !is.timespan(e1) || !is.timespan(e2)) {
+    stop_undefined_op(.Generic, e1, e2)
+  }
 
   operands <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
   e1 <- operands$e1
